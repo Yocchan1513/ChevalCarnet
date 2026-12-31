@@ -28,8 +28,8 @@ def table(rows):
 DOWN = [["馬名", "出資口数", "競走馬出資金", "維持費", "保険料", "小計"],
         ["ミホンノカゼ", "1", "5,000", "1,200", "300", "6,500"],
         ["ミホンノソラ", "2", "0", "2,400", "0", "2,400"],
-        ["月会費", "", "", "", "", "3,300"],
-        ["合計", "", "", "", "", "12,200"]]
+        ["月会費", "", "", "", "", "3,000"],
+        ["合計", "", "", "", "", "11,900"]]
 ACROSS = [["馬名", "ミホンノカゼ", "ミホンノソラ"], ["出資金相当額", "5,000", "0"], ["割引額", "500", "0"], ["差引出資金", "4,500", "0"],
           ["維持費", "1,200", "2,400"], ["当月合計額", "5,700", "2,400"], ["分配金", "0", "0"]]
 
@@ -66,21 +66,21 @@ class WordTests(SimpleTestCase):
 
 class LayoutTests(Base):
     def test_horses_down(self):
-        res = self.read(HEAD.format(total="12,200") + table(DOWN))
+        res = self.read(HEAD.format(total="11,900") + table(DOWN))
         self.assertTrue(res.ok, self.bad(res))
         f = res.fields
-        self.assertEqual((f["billing_month"], f["issue_date"], f["debit_date"], f["billed_total"]), ("2026-03", "2026-04-10", "2026-04-27", 12200))
+        self.assertEqual((f["billing_month"], f["issue_date"], f["debit_date"], f["billed_total"]), ("2026-03", "2026-04-10", "2026-04-27", 11900))
         self.assertEqual(self.lines(res), {"ミホンノカゼ": {"出資金": 5000, "維持費": 1200, "保険料": 300}, "ミホンノソラ": {"維持費": 2400}})
-        self.assertEqual(f["club_lines"], [{"category": "月会費", "amount": 3300}])
+        self.assertEqual(f["club_lines"], [{"category": "月会費", "amount": 3000}])
 
     def test_horses_across_with_discount_does_not_count_twice(self):
-        res = self.read(HEAD.format(total="11,400") + "<p>月会費 3,300 円</p>" + table(ACROSS))
+        res = self.read(HEAD.format(total="11,100") + "<p>月会費 3,000 円</p>" + table(ACROSS))
         self.assertTrue(res.ok, self.bad(res))
         self.assertEqual(self.lines(res), {"ミホンノカゼ": {"出資金": 5000, "割引": -500, "維持費": 1200}, "ミホンノソラ": {"維持費": 2400}})
 
     def test_heading_in_two_lines(self):
         rows = [[c.replace("競走馬出資金", "競走馬<br>出資金").replace("維持費", "維持費<br>出資金") for c in DOWN[0]]] + DOWN[1:]
-        res = self.read(HEAD.format(total="12,200") + table(rows))
+        res = self.read(HEAD.format(total="11,900") + table(rows))
         self.assertTrue(res.ok, self.bad(res))
         self.assertEqual(self.lines(res)["ミホンノカゼ"], {"出資金": 5000, "維持費": 1200, "保険料": 300})
 
@@ -91,17 +91,17 @@ class LayoutTests(Base):
 
     def test_unknown_heading_is_asked_not_guessed(self):
         rows = [[c.replace("保険料", "見本調整") for c in DOWN[0]]] + DOWN[1:]
-        res = self.read(HEAD.format(total="12,200") + table(rows))
+        res = self.read(HEAD.format(total="11,900") + table(rows))
         self.assertFalse(res.ok)
         self.assertTrue(any("見本調整" in n for n in self.bad(res)))
-        words = reader.layout_words(self.pdf(HEAD.format(total="12,200") + table(rows)))
+        words = reader.layout_words(self.pdf(HEAD.format(total="11,900") + table(rows)))
         res = GenericParser().parse_layout(words, labels={"見本調整": "その他"})      # クラブごとに覚えた見出し
         self.assertTrue(res.ok, self.bad(res))
         self.assertEqual(self.lines(res)["ミホンノカゼ"]["その他"], 300)
 
     def test_cumulative_column_is_not_an_amount(self):
         rows = [r + [x] for r, x in zip(DOWN, ("維持費累計", "99,000", "88,000", "", ""))]
-        self.assertTrue(self.read(HEAD.format(total="12,200") + table(rows)).ok)
+        self.assertTrue(self.read(HEAD.format(total="11,900") + table(rows)).ok)
 
     def test_wrong_total_is_flagged(self):
         self.assertFalse(self.read(HEAD.format(total="12,300") + table(DOWN)).ok)
@@ -124,23 +124,23 @@ class LayoutTests(Base):
         self.assertEqual(res.fields["club_lines"], [{"category": "その他", "amount": 800, "name": "見本グッズ"}])
 
     def test_month_in_a_note_is_not_the_billing_month(self):
-        html = HEAD.format(total="12,200").replace("2026年3月分 ご請求書", "ご請求書") + table(DOWN) + "<p>2026年1月分までの集計額です。</p>"
+        html = HEAD.format(total="11,900").replace("2026年3月分 ご請求書", "ご請求書") + table(DOWN) + "<p>2026年1月分までの集計額です。</p>"
         self.assertIsNone(self.read(html).fields["billing_month"])
 
     def test_payout_of_all_members_is_not_subtracted(self):
         """裏面の分配金の明細(出資者全員の分)を引かない。引落額を別に読めなければ、OK にしない"""
         back = "<p>総支払額 987,000</p>"
-        res = self.read(HEAD.format(total="12,200") + table(DOWN) + back)
+        res = self.read(HEAD.format(total="11,900") + table(DOWN) + back)
         self.assertEqual((res.fields["payout_total"], res.fields["net_total"]) if res.ok else None, None)
         self.assertTrue(any("お支払額" in n for n in self.bad(res)))
-        res = self.read(HEAD.format(total="12,200") + "<p>差引ご請求金額 12,200 円</p>" + table(DOWN) + back)
+        res = self.read(HEAD.format(total="11,900") + "<p>差引ご請求金額 11,900 円</p>" + table(DOWN) + back)
         self.assertTrue(res.ok, self.bad(res))
-        self.assertEqual((res.fields["payout_total"], res.fields["net_total"]), (0, 12200))
+        self.assertEqual((res.fields["payout_total"], res.fields["net_total"]), (0, 11900))
 
     def test_payout_is_subtracted_when_the_net_amount_agrees(self):
-        res = self.read(HEAD.format(total="12,200") + "<p>お支払金額 700 円</p><p>差引ご請求金額 11,500 円</p>" + table(DOWN))
+        res = self.read(HEAD.format(total="11,900") + "<p>お支払金額 700 円</p><p>差引ご請求金額 11,200 円</p>" + table(DOWN))
         self.assertTrue(res.ok, self.bad(res))
-        self.assertEqual((res.fields["payout_total"], res.fields["net_total"]), (700, 11500))
+        self.assertEqual((res.fields["payout_total"], res.fields["net_total"]), (700, 11200))
 
 
 class SplitWordTests(SimpleTestCase):
@@ -183,16 +183,16 @@ class RereadTests(SimpleTestCase):
 @skipUnless(reader.ocr_available(), "tesseract が無い")
 class OcrTests(Base):
     def test_scan_never_passes_with_wrong_amounts(self):
-        path = self.pdf(HEAD.format(total="12,200") + table(DOWN))
+        path = self.pdf(HEAD.format(total="11,900") + table(DOWN))
         res = GenericParser().parse_layout(reader.ocr_layout_words(path), ocr=True)
-        self.assertEqual((res.fields["billing_month"], res.fields["billed_total"]), ("2026-03", 12200))
+        self.assertEqual((res.fields["billing_month"], res.fields["billed_total"]), ("2026-03", 11900))
         if res.ok:
             self.assertEqual(sorted(sum(l.values()) for l in self.lines(res).values()), [2400, 6500])
 
 
 class PipelineTests(Base):
     def test_unknown_club_uses_the_generic_parser(self):
-        path = self.pdf(HEAD.format(total="12,200") + table(DOWN))
+        path = self.pdf(HEAD.format(total="11,900") + table(DOWN))
         method, _, res = pipeline.extract(path, Club(name="見本"), use_ocr=False)
         self.assertEqual((method, res.parser, res.ok), ("pdf_text", "generic", True))
 
@@ -214,7 +214,7 @@ class LabelTests(Base, TestCase):
         self.horse = Horse.objects.create(club=self.club, name="登録名A")
         self.invoice = Invoice.objects.create(club=self.club, billing_month="2026-03")
         rows = [[c.replace("保険料", "見本調整") for c in DOWN[0]]] + DOWN[1:]
-        content = self.pdf(HEAD.format(total="12,200") + table(rows)).read_bytes()
+        content = self.pdf(HEAD.format(total="11,900") + table(rows)).read_bytes()
         self.att = Attachment.objects.create(invoice=self.invoice, original_name="x.pdf", file=ContentFile(content, name="x.pdf"))
         with mock.patch.object(reader, "ocr_available", return_value=False):
             self.client.post(reverse("extract_run", args=[self.att.pk]))

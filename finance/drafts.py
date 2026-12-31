@@ -90,7 +90,7 @@ SEGMENT_RE = re.compile(r"([\d,]*\d)\s*[x×*＊]\s*(\d+)", re.I)
 
 
 def parse_segments(text):
-    """'4800x1, 2,900×5\n2400 × 12' → [(4800, 1), (2900, 5), (2400, 12)]"""
+    """'5000x1, 3,000×6\n2500 × 10' → [(5000, 1), (3000, 6), (2500, 10)]"""
     text = text.replace("，", ",").replace("、", ",")
     segments, pos = [], 0
     for m in SEGMENT_RE.finditer(text):

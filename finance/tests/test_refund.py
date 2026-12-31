@@ -200,7 +200,7 @@ class InvoiceTests(Base):
 
     def test_other_difference_still_stops(self):
         refunds.add_to_invoice(self.planned())
-        self.invoice.lines.filter(category="維持費").update(amount=8400)
+        self.invoice.lines.filter(category="維持費").update(amount=8000)
         self.assertNotContains(self.client.get(reverse("invoice_detail", args=[self.invoice.pk])), "だけです")
         self.assertFalse(self.confirm())
 

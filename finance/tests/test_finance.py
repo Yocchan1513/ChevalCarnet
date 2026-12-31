@@ -39,55 +39,55 @@ class TxBase(BaseMixin, TransactionTestCase):
 
 class ParseTests(TestCase):
     def test_parse(self):
-        self.assertEqual(parse_segments("4800×1, 2,900x5\n2400 × 12"), [(4800, 1), (2900, 5), (2400, 12)])
+        self.assertEqual(parse_segments("5000×1, 3,000x6\n2500 × 10"), [(5000, 1), (3000, 6), (2500, 10)])
         self.assertEqual(parse_segments("50000x1"), [(50000, 1)])
 
     def test_parse_errors(self):
-        for bad in ("", "abc", "4800", "4800x0"):
+        for bad in ("", "abc", "5000", "5000x0"):
             with self.assertRaises(ValueError):
                 parse_segments(bad)
 
 
 class InstallmentTests(Base):
     def test_sample03_schedule(self):
-        n = set_installments(self.h3, "2025-12", [(4800, 1), (2900, 5), (2400, 12)])
+        n = set_installments(self.h3, "2026-03", [(5000, 1), (3000, 6), (2500, 10)])
         rows = list(self.h3.installments.order_by("due_month"))
-        self.assertEqual((n, len(rows)), (18, 18))
-        self.assertEqual(sum(r.amount for r in rows), 48100)
-        self.assertEqual((rows[0].due_month, rows[0].amount), ("2025-12", 4800))
-        self.assertEqual((rows[-1].due_month, rows[-1].amount), ("2027-05", 2400))
+        self.assertEqual((n, len(rows)), (17, 17))
+        self.assertEqual(sum(r.amount for r in rows), 48000)
+        self.assertEqual((rows[0].due_month, rows[0].amount), ("2026-03", 5000))
+        self.assertEqual((rows[-1].due_month, rows[-1].amount), ("2027-07", 2500))
 
     def test_rebuild_keeps_matched_rows(self):
-        set_installments(self.h3, "2025-12", [(4800, 1), (2900, 5), (2400, 12)])
+        set_installments(self.h3, "2026-03", [(5000, 1), (3000, 6), (2500, 10)])
         inv = Invoice.objects.create(club=self.club_b, billing_month="2026-09")
-        line = InvoiceLine.objects.create(invoice=inv, horse=self.h3, category="出資金", amount=2400)
+        line = InvoiceLine.objects.create(invoice=inv, horse=self.h3, category="出資金", amount=2500)
         Installment.objects.filter(horse=self.h3, due_month="2026-11").update(invoice_line=line)
-        set_installments(self.h3, "2025-12", [(1000, 18)])
+        set_installments(self.h3, "2026-03", [(1000, 18)])
         self.assertEqual(self.h3.installments.count(), 18)
-        self.assertEqual(self.h3.installments.get(due_month="2026-11").amount, 2400)  # 消込済みは残る
+        self.assertEqual(self.h3.installments.get(due_month="2026-11").amount, 2500)  # 消込済みは残る
 
     def test_form_view(self):
         res = self.client.post(reverse("installments", args=[self.h3.pk]),
-                               {"start_month": "2025-12", "segments": "4800×1, 2900×5, 2400×12"})
+                               {"start_month": "2026-03", "segments": "5000×1, 3000×6, 2500×10"})
         self.assertEqual(res.status_code, 302)
-        self.assertContains(self.client.get(reverse("installments", args=[self.h3.pk])), "¥48,100")
+        self.assertContains(self.client.get(reverse("installments", args=[self.h3.pk])), "¥48,000")
 
 
 class DraftTests(Base):
     def setUp(self):
         super().setUp()
-        FeeTemplate.objects.create(club=self.club_b, horse=None, category="月会費", amount=3300, valid_from="2025-04")
+        FeeTemplate.objects.create(club=self.club_b, horse=None, category="月会費", amount=3000, valid_from="2025-04")
         FeeTemplate.objects.create(club=self.club_b, horse=self.h3, category="維持費", amount=600, valid_from="2025-04")
         FeeTemplate.objects.create(club=self.club_a, horse=self.ho, category="維持費", amount=1052, valid_from="2025-04")
-        set_installments(self.h3, "2025-12", [(4800, 1), (2900, 5), (2400, 12)])
+        set_installments(self.h3, "2026-03", [(5000, 1), (3000, 6), (2500, 10)])
 
     def test_tfc_draft_uses_debit_month_for_installment(self):
         inv, created = generate_draft(self.club_b, "2026-09")  # 9月分 → 11月引落
         self.assertTrue(created)
         by_cat = {l.category: l.amount for l in inv.lines.all()}
-        self.assertEqual(by_cat, {"月会費": 3300, "維持費": 600, "出資金": 2400})
-        self.assertEqual(inv.billed_total, 6300)
-        self.assertEqual(inv.expected_total, 6300)
+        self.assertEqual(by_cat, {"月会費": 3000, "維持費": 600, "出資金": 2500})
+        self.assertEqual(inv.billed_total, 6100)
+        self.assertEqual(inv.expected_total, 6100)
         self.assertEqual(inv.debit_date, date(2026, 11, 12))
         self.assertEqual(Installment.objects.get(horse=self.h3, due_month="2026-11").invoice_line.invoice, inv)
 
@@ -132,8 +132,8 @@ class DraftTests(Base):
 class InvoiceViewTests(Base):
     def setUp(self):
         super().setUp()
-        FeeTemplate.objects.create(club=self.club_b, horse=None, category="月会費", amount=3300, valid_from="2025-04")
-        set_installments(self.h3, "2026-11", [(2400, 3)])
+        FeeTemplate.objects.create(club=self.club_b, horse=None, category="月会費", amount=3000, valid_from="2025-04")
+        set_installments(self.h3, "2026-11", [(2500, 3)])
         self.inv, _ = generate_draft(self.club_b, "2026-09")
 
     def post_detail(self, action, extra=None, lines=None):
@@ -164,7 +164,7 @@ class InvoiceViewTests(Base):
         res = self.post_detail("confirm")
         self.inv.refresh_from_db()
         self.assertEqual(self.inv.status, "confirmed")
-        self.assertEqual(self.inv.net_total, 5700)  # 請求 - お支払 + 繰越
+        self.assertEqual(self.inv.net_total, 5500)  # 請求 - お支払 + 繰越
         self.assertEqual(res.status_code, 302)
 
     def test_confirm_blocked_on_mismatch_then_allowed(self):
@@ -178,9 +178,9 @@ class InvoiceViewTests(Base):
 
     def test_confirm_with_changed_installment_propagates(self):
         line = self.inv.lines.get(category="出資金")
-        self.post_detail("confirm", {"propagate": "1", "billed_total": 3300 + 2400}, lines={line.pk: 2400})
-        self.assertEqual(Installment.objects.get(horse=self.h3, due_month="2026-12").amount, 2400)
-        self.assertEqual(Installment.objects.get(horse=self.h3, due_month="2027-01").amount, 2400)
+        self.post_detail("confirm", {"propagate": "1", "billed_total": 3000 + 2500}, lines={line.pk: 2500})
+        self.assertEqual(Installment.objects.get(horse=self.h3, due_month="2026-12").amount, 2500)
+        self.assertEqual(Installment.objects.get(horse=self.h3, due_month="2027-01").amount, 2500)
 
     def test_revert(self):
         self.post_detail("confirm")
@@ -215,7 +215,7 @@ class StatsTests(Base):
         InvoiceLine.objects.create(invoice=inv, horse=self.ho, category="出資金", amount=10000)
         InvoiceLine.objects.create(invoice=inv, horse=self.ho, category="割引", amount=-1500)
         InvoiceLine.objects.create(invoice=inv, horse=self.ho, category="維持費", amount=1120)
-        InvoiceLine.objects.create(invoice=inv, horse=None, category="月会費", amount=3300)
+        InvoiceLine.objects.create(invoice=inv, horse=None, category="月会費", amount=3000)
         draft = Invoice.objects.create(club=self.club_a, billing_month="2026-09")
         InvoiceLine.objects.create(invoice=draft, horse=self.ho, category="維持費", amount=99999)
         Prize.objects.create(horse=self.ho, date=date(2026, 9, 5), amount=2000, kind="賞金")
@@ -224,12 +224,12 @@ class StatsTests(Base):
         s = stats.summarize()
         o = s["overall"]
         self.assertEqual(o.invest, 8500)       # 割引は出資金から引く
-        self.assertEqual(o.maint, 4420)        # 下書きは含まない
+        self.assertEqual(o.maint, 4120)        # 下書きは含まない
         self.assertEqual(o.prize, 2000)
-        self.assertAlmostEqual(o.rate_all, 2000 / 12920 * 100)
-        self.assertAlmostEqual(o.rate_maint, 2000 / 4420 * 100)
+        self.assertAlmostEqual(o.rate_all, 2000 / 12620 * 100)
+        self.assertAlmostEqual(o.rate_maint, 2000 / 4120 * 100)
         self.assertEqual(s["by_horse"][self.ho.pk].maint, 1120)        # 月会費は馬別に入れない
-        self.assertEqual(s["club_common"][self.club_a.pk].maint, 3300)
+        self.assertEqual(s["club_common"][self.club_a.pk].maint, 3000)
         self.assertEqual([m["month"] for m in s["monthly"]], ["2026-08", "2026-09"])
 
     def test_refund_cancels_the_investment_and_is_not_recovery(self):
@@ -239,7 +239,7 @@ class StatsTests(Base):
         h = s["by_horse"][self.ho.pk]
         self.assertEqual((h.invest, h.prize), (0, 2000))         # 出資金と打ち消し合い、回収には入らない
         self.assertEqual(s["overall"].invest, 0)
-        self.assertAlmostEqual(s["overall"].rate_all, 2000 / 4420 * 100)
+        self.assertAlmostEqual(s["overall"].rate_all, 2000 / 4120 * 100)
         self.assertEqual(s["overall"].by_category["返金"], -8500)
 
     def test_year_filter_and_zero_division(self):
@@ -247,7 +247,7 @@ class StatsTests(Base):
         self.assertEqual(stats.draft_months(2026), [("見本クラブA", "2026-09")])
 
     def test_views_and_csv(self):
-        self.assertContains(self.client.get(reverse("summary"), {"year": "all"}), "¥12,920")
+        self.assertContains(self.client.get(reverse("summary"), {"year": "all"}), "¥12,620")
         self.assertContains(self.client.get(reverse("summary"), {"year": "2026", "scope": "horse"}), "ミナトノヒカリ")
         res = self.client.get(reverse("export_csv", args=["lines"]), {"year": 2026})
         self.assertTrue(res.content.startswith("﻿".encode()))
@@ -278,8 +278,8 @@ class PrizeTests(Base):
 class BackupTests(TxBase):
     def test_roundtrip(self):
         with tempfile.TemporaryDirectory() as d, self.settings(MEDIA_ROOT=Path(d), BACKUP_DIR=Path(d) / "bk"):
-            FeeTemplate.objects.create(club=self.club_b, horse=None, category="月会費", amount=3300, valid_from="2025-04")
-            set_installments(self.h3, "2026-11", [(2400, 3)])
+            FeeTemplate.objects.create(club=self.club_b, horse=None, category="月会費", amount=3000, valid_from="2025-04")
+            set_installments(self.h3, "2026-11", [(2500, 3)])
             inv, _ = generate_draft(self.club_b, "2026-09")
             Prize.objects.create(horse=self.h3, date=date(2026, 9, 5), amount=2000)
             set_setting("discord_webhook_url", "https://discord.com/api/webhooks/1/secret")
@@ -357,11 +357,11 @@ class InvoiceLineRowTests(TestCase):
         self.client.force_login(get_user_model().objects.create_user("l", password="pw-12345-xyz"))
         self.club = Club.objects.create(name="見本ホースクラブ")
         self.horse = Horse.objects.create(club=self.club, name="ミナトノヒカリ")
-        self.invoice = Invoice.objects.create(club=self.club, billing_month="2026-09", billed_total=3300, net_total=3300)
+        self.invoice = Invoice.objects.create(club=self.club, billing_month="2026-09", billed_total=3000, net_total=3000)
         self.url = reverse("invoice_detail", args=[self.invoice.pk])
 
     def post(self, rows, existing=0, **extra):
-        data = {"issue_date": "", "debit_date": "", "billed_total": 3300, "payout_total": 0, "carryover": 0, "net_total": 3300, "memo": "", "action": "save",
+        data = {"issue_date": "", "debit_date": "", "billed_total": 3000, "payout_total": 0, "carryover": 0, "net_total": 3000, "memo": "", "action": "save",
                 "lines-TOTAL_FORMS": len(rows), "lines-INITIAL_FORMS": existing, "lines-MIN_NUM_FORMS": 0, "lines-MAX_NUM_FORMS": 1000, **extra}
         for i, row in enumerate(rows):
             data.update({f"lines-{i}-{k}": v for k, v in row.items()})
@@ -383,9 +383,9 @@ class InvoiceLineRowTests(TestCase):
         self.assertFalse(self.invoice.lines.exists())
 
     def test_club_wide_and_horse_rows(self):
-        res = self.post([{"horse": "club", "category": "月会費", "amount": 3300, "memo": ""}, {"horse": self.horse.pk, "category": "維持費", "amount": 600, "memo": ""}])
+        res = self.post([{"horse": "club", "category": "月会費", "amount": 3000, "memo": ""}, {"horse": self.horse.pk, "category": "維持費", "amount": 600, "memo": ""}])
         self.assertEqual(res.status_code, 302)
-        self.assertEqual(sorted((str(l.horse), l.amount) for l in self.invoice.lines.all()), [("None", 3300), ("ミナトノヒカリ", 600)])
+        self.assertEqual(sorted((str(l.horse), l.amount) for l in self.invoice.lines.all()), [("None", 3000), ("ミナトノヒカリ", 600)])
         page = self.client.get(self.url).content.decode()
         self.assertRegex(page, r'<option value="club" selected')
 
@@ -396,12 +396,12 @@ class InvoiceLineRowTests(TestCase):
         self.assertFalse(self.invoice.lines.exists())
 
     def test_saved_club_row_stays_unchanged_and_can_be_deleted(self):
-        line = InvoiceLine.objects.create(invoice=self.invoice, horse=None, category="月会費", amount=3300)
-        res = self.post([{"id": line.pk, "horse": "club", "category": "月会費", "amount": 3300, "memo": ""}], existing=1)
+        line = InvoiceLine.objects.create(invoice=self.invoice, horse=None, category="月会費", amount=3000)
+        res = self.post([{"id": line.pk, "horse": "club", "category": "月会費", "amount": 3000, "memo": ""}], existing=1)
         self.assertEqual(res.status_code, 302)
         line.refresh_from_db()
         self.assertIsNone(line.horse)
-        res = self.post([{"id": line.pk, "horse": "club", "category": "月会費", "amount": 3300, "memo": "", "DELETE": "on"}], existing=1)
+        res = self.post([{"id": line.pk, "horse": "club", "category": "月会費", "amount": 3000, "memo": "", "DELETE": "on"}], existing=1)
         self.assertEqual(res.status_code, 302)
         self.assertFalse(InvoiceLine.objects.filter(pk=line.pk).exists())
 

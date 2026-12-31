@@ -106,7 +106,7 @@ def _money(clubs, horses, today, ago):
     runner, resting, young, retired = horses
     this = month_of(today)
     last, first = add_months(this, -1), add_months(this, -13)
-    for club, h, category, amount, since in ((0, None, "月会費", 3300, first), (0, runner, "維持費", 3200, first), (0, resting, "維持費", 3100, first),
+    for club, h, category, amount, since in ((0, None, "月会費", 3000, first), (0, runner, "維持費", 3200, first), (0, resting, "維持費", 3100, first),
                                              (1, None, "月会費", 1100, first), (1, young, "維持費", 1500, add_months(this, -6))):
         FeeTemplate.objects.create(club=clubs[club], horse=h, category=category, amount=amount, valid_from=since)
     for n in range(-5, 5):

@@ -210,15 +210,15 @@ class Command(BaseCommand):
         # 返金の通知を確かめて、先月分の下書きに足す前の状態(「確認が必要なもの」に出る)
         Refund.objects.create(club=clubs[0], horse=horses[1], name=horses[1].name, amount=24000, paid_on=today - timedelta(days=3), billing_month=last,
                               reason="募集取り下げ", confirmed_at=now, checks=[{"name": "内訳と合計が合う", "ok": True, "detail": ""}])
-        FeeTemplate.objects.create(club=clubs[0], horse=None, category="月会費", amount=3300, valid_from=before)
+        FeeTemplate.objects.create(club=clubs[0], horse=None, category="月会費", amount=3000, valid_from=before)
         FeeTemplate.objects.create(club=clubs[0], horse=horses[0], category="維持費", amount=12000, valid_from=before)
-        done = Invoice.objects.create(club=clubs[0], billing_month=before, status=Invoice.CONFIRMED, billed_total=15300, net_total=15300,
+        done = Invoice.objects.create(club=clubs[0], billing_month=before, status=Invoice.CONFIRMED, billed_total=15000, net_total=15000,
                                       issue_date=today - timedelta(days=45), debit_date=today - timedelta(days=15))
-        InvoiceLine.objects.create(invoice=done, horse=None, category="月会費", amount=3300)
+        InvoiceLine.objects.create(invoice=done, horse=None, category="月会費", amount=3000)
         InvoiceLine.objects.create(invoice=done, horse=horses[0], category="維持費", amount=12000, expected_amount=12000)
-        draft = Invoice.objects.create(club=clubs[0], billing_month=last, billed_total=22800, payout_total=1000, net_total=21800,
+        draft = Invoice.objects.create(club=clubs[0], billing_month=last, billed_total=22500, payout_total=1000, net_total=21500,
                                        issue_date=today - timedelta(days=14), debit_date=today + timedelta(days=16))
-        InvoiceLine.objects.create(invoice=draft, horse=None, category="月会費", amount=3300)
+        InvoiceLine.objects.create(invoice=draft, horse=None, category="月会費", amount=3000)
         InvoiceLine.objects.create(invoice=draft, horse=horses[0], category="維持費", amount=13500, expected_amount=12000)
         InvoiceLine.objects.create(invoice=draft, horse=horses[1], category="出資金", amount=6000, expected_amount=6000)
         Prize.objects.create(horse=horses[0], date=today - timedelta(days=20), race_name="見本特別", amount=1000, withholding=200, kind="分配金", invoice=draft)
@@ -234,11 +234,11 @@ class Command(BaseCommand):
                                                file=SimpleUploadedFile("sample.pdf", b"%PDF-1.4 sample"))
         ExtractionCandidate.objects.create(attachment=attachment, method="ocr_local", ok=False, fields_json={
             "billing_month": last, "issue_date": (today - timedelta(days=14)).isoformat(), "debit_date": (today + timedelta(days=16)).isoformat(),
-            "billed_total": 22800, "payout_total": 1000, "carryover": 0, "net_total": 21800,
+            "billed_total": 22500, "payout_total": 1000, "carryover": 0, "net_total": 21500,
             # 2頭目は募集名のままで、登録した馬に結び付かない例(「この馬として扱う」の確認用)
             "horses": [{"club_horse_no": None, "name": horses[0].name, "total": 13500, "payout": 0, "lines": [{"category": "維持費", "amount": 13000}]},
                        {"club_horse_no": None, "name": "Hero-99", "total": 6000, "payout": 0, "lines": [{"category": "出資金", "amount": 6000}]}],
-            "club_lines": [{"category": "月会費", "amount": 3300}],
+            "club_lines": [{"category": "月会費", "amount": 3000}],
             "fix": {"path": ["horses", 0, "lines", 0, "amount"], "label": f"{horses[0].name}の維持費", "from": 13000, "to": 13500},
             "checks": [{"name": "請求の対象月を読めた", "ok": True, "detail": ""},
                        {"name": f"{horses[0].name}: 各金額の合計が小計と一致", "ok": False, "detail": "合計 ¥13,000 / 小計 ¥13,500", "diff": -500}]})

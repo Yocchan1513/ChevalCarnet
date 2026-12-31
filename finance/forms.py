@@ -200,7 +200,7 @@ class InstallmentForm(NoColonMixin, forms.ModelForm):
 class InstallmentSetForm(NoColonMixin, forms.Form):
     start_month = forms.CharField(label="最初の引落月", validators=[month_validator], widget=MONTH_WIDGET)
     segments = forms.CharField(
-        label="金額×回数", widget=forms.Textarea(attrs={"rows": 2, "placeholder": "4800×1, 2900×5, 2400×12"}),
+        label="金額×回数", widget=forms.Textarea(attrs={"rows": 2, "placeholder": "5000×1, 3000×6, 2500×10"}),
         help_text="額が変わる区切りごとに『金額×回数』をカンマで並べます。一括なら『50000×1』。",
     )
 
