@@ -35,7 +35,7 @@
 ## 始め方
 
 ```sh
-git clone <このリポジトリの URL> chevalcarnet
+git clone https://github.com/Yocchan1513/ChevalCarnet.git chevalcarnet
 cd chevalcarnet
 mkdir -p data               # 先に作る(作らないと root のフォルダになり、書き込めない)
 cp .env.example .env

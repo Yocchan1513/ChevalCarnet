@@ -13,7 +13,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from finance import paperless
-from finance.models import Attachment, Invoice, PaperlessDocument, attachment_type
+from finance.models import Attachment, ExtractionCandidate, Invoice, PaperlessDocument, attachment_type
 from finance.tests.test_paperless import PAPERLESS, TOKEN, FakeClient, ImportTests
 
 
@@ -137,3 +137,15 @@ class ViewTests(TestCase):
     def test_summary_and_annual_report_rows(self):
         self.assertEqual(self.client.get(reverse("summary")).status_code, 200)
         self.assertEqual(self.client.get(reverse("annual_report", args=[2026])).status_code, 200)
+
+    def test_fix_button_works_on_the_sample_candidate(self):
+        """見本データの読み取り候補でも、「候補をこの値に直す」が動く(parser の名前が抜けていて、動かなかった)"""
+        cand = ExtractionCandidate.objects.get()
+        invoice = reverse("invoice_detail", args=[cand.attachment.invoice_id])
+        self.assertContains(self.client.get(invoice), reverse("candidate_fix", args=[cand.pk]))
+        res = self.client.post(reverse("candidate_fix", args=[cand.pk]), follow=True)
+        self.assertContains(res, "の維持費」を ¥13,500 に直しました。検算はすべて合っています。")
+        cand.refresh_from_db()
+        self.assertEqual(cand.fields_json["horses"][0]["lines"][0]["amount"], 13500)
+        self.assertTrue(cand.ok, cand.fields_json["checks"])
+        self.assertNotContains(res, reverse("candidate_fix", args=[cand.pk]))       # 直したあとは、ボタンが消える

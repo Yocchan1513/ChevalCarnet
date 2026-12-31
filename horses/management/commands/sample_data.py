@@ -233,6 +233,7 @@ class Command(BaseCommand):
         attachment = Attachment.objects.create(invoice=draft, original_name="見本の請求書.pdf", mime="application/pdf",
                                                file=SimpleUploadedFile("sample.pdf", b"%PDF-1.4 sample"))
         ExtractionCandidate.objects.create(attachment=attachment, method="ocr_local", ok=False, fields_json={
+            "parser": "generic",           # 無いと「候補をこの値に直す」が動かない(検算をやり直す読み取り方式の名前)
             "billing_month": last, "issue_date": (today - timedelta(days=14)).isoformat(), "debit_date": (today + timedelta(days=16)).isoformat(),
             "billed_total": 22500, "payout_total": 1000, "carryover": 0, "net_total": 21500,
             # 2頭目は募集名のままで、登録した馬に結び付かない例(「この馬として扱う」の確認用)
