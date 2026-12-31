@@ -1,0 +1,4 @@
+<article id="app-login" class="notice" role="status">
+  {% if device %}<p><strong>「{{ device.name }}」がログインしました。</strong><a href="{% url 'app_device_list' %}">端末の一覧を更新する</a></p>
+  {% else %}<p>このQRコードは使えなくなりました({{ minutes }}分を過ぎたか、新しいコードを出しました)。もう一度出してください。</p>{% endif %}
+</article>

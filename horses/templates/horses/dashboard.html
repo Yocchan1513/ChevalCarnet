@@ -1,0 +1,108 @@
+{% extends "core/base.html" %}
+{% block title %}ホーム | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head"><h1>ホーム</h1>{% if counts.all %}<a href="{% url 'report_create' %}" role="button">{% icon "plus" %}近況を登録</a>{% endif %}</div>
+
+{% if guide %}{% include "horses/_guide.html" %}{% endif %}
+
+{% if proxy_warning %}<p class="notice error" role="alert">{{ proxy_warning }}</p>{% endif %}
+{% if needs_webhook %}
+<p class="notice">Discord通知が未設定です。<a href="{% url 'settings' %}">設定</a>でWebhook URLを入れてください。</p>
+{% endif %}
+
+{% if todays or missed %}
+<section class="check-row">
+  <h2>今日確認するクラブ</h2>
+  <div class="check-list">
+  {% for t in todays %}
+  <div class="check-pill">
+    <strong>{% include "horses/_club.html" with club=t.club %}</strong>{% if t.club.closed_label %} <span class="badge plain">{{ t.club.closed_label }}</span>{% endif %}
+    {% if t.done %}<span class="badge done">確認済み</span>{% else %}<span class="badge todo">今日の分が未確認</span>{% endif %}
+    <a href="{% url 'report_batch' %}?club={{ t.club.pk }}">まとめて登録</a>
+    {% if t.club.login_url %}<a href="{{ t.club.login_url }}" target="_blank" rel="noopener" class="ext">会員ページ{% icon "external-link" "end" %}</a>{% endif %}
+    {% if not t.done %}
+    <form method="post" action="{% url 'club_check' t.club.pk %}">{% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'home' %}">
+      <button type="submit">確認した</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% for c in missed %}
+  <div class="check-pill">
+    <strong>{% include "horses/_club.html" with club=c %}</strong>{% if c.closed_label %} <span class="badge plain">{{ c.closed_label }}</span>{% endif %}
+    <span class="badge todo">{{ yesterday|date:"Y/m/d" }}分が未確認</span>
+    <a href="{% url 'report_batch' %}?club={{ c.pk }}">まとめて登録</a>
+    <form method="post" action="{% url 'club_check' c.pk %}">{% csrf_token %}
+      <input type="hidden" name="date" value="{{ yesterday|date:'Y-m-d' }}">
+      <input type="hidden" name="next" value="{% url 'home' %}">
+      <button type="submit">確認した</button>
+    </form>
+  </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if attention %}
+<section>
+  <details class="attention"{% if attention_open %} open{% endif %}>
+    <summary><h2>確認が必要なもの {{ attention_count }}件</h2>
+      <span class="att-counts">{% for kind, n in attention_kinds %}<span class="badge plain">{{ kind }} {{ n }}</span>{% endfor %}</span></summary>
+    <div class="att-body">
+      {% include "horses/_attention.html" %}
+      {% if attention_count > attention|length %}<p class="att-more"><a href="{% url 'attention_list' %}">{{ attention_count }}件をすべて見る</a></p>{% endif %}
+    </div>
+  </details>
+</section>
+{% endif %}
+
+{% if counts.all or events %}
+<div class="duo">
+<section class="card">
+  <h2>出走予定・結果</h2>
+  {% if race_plans %}
+  <ul class="agenda">
+    {% for r in race_plans %}
+    <li><div><span class="when"><strong>{{ r.date|date:"Y/m/d (D)" }}</strong>{% if r.confirmed_on %} <span class="badge done">出走確定</span>{% endif %} {{ r.venue }}{% if r.distance %} {% if r.surface == "ダート" %}ダ{% else %}{{ r.surface }}{% endif %}{{ r.distance }}m{% endif %}{% if r.jockey %} {{ r.jockey }}{% endif %}</span>
+      <a href="{% url 'horse_detail' r.horse_id %}?tab=races">{{ r.horse.name }}</a> {{ r.race_name }}{% if r.memo %} <small class="muted">{{ r.memo }}</small>{% endif %}</div></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">今週と来週の出走予定はありません。</p>{% endif %}
+  {% if race_results %}
+  <h3>最近の結果</h3>
+  <ul class="agenda">
+    {% for r in race_results %}
+    <li><div><span class="when"><strong>{{ r.date|date:"Y/m/d (D)" }}</strong> {{ r.venue }}</span>
+      <a href="{% url 'horse_detail' r.horse_id %}?tab=races">{{ r.horse.name }}</a> {{ r.race_name }}</div>
+      <div class="finish"><strong>{{ r.result_label }}</strong>{% if r.field_size %}<small class="muted">/{{ r.field_size }}頭</small>{% endif %}
+        {% if r.popularity or r.time_display %}<small class="when">{% if r.popularity %}{{ r.popularity }}番人気 {% endif %}{{ r.time_display|default:"" }}</small>{% endif %}</div></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="page-head"><h2>予定・お知らせ</h2><a href="{% url 'event_list' %}">すべて見る</a></div>
+  {% if events %}
+  <ul class="agenda">
+    {% for e in events %}
+    <li><div><span class="when">{% include "horses/_event_when.html" with event=e.event days=e.days on=e.on over=e.over %}</span>
+      {{ e.event.title }}{% if e.event.horse %} <span class="muted">{{ e.event.horse.name }}</span>{% elif e.event.club %} <span class="muted">{% include "horses/_club.html" with club=e.event.club short=True %}</span>{% endif %}
+      {% if e.event.is_notice and e.event.memo %}<small class="memo-line muted">{{ e.event.memo|truncatechars:60 }}</small>{% endif %}</div></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">予定はありません。<a href="{% url 'event_create' %}">登録する</a></p>{% endif %}
+</section>
+</div>
+{% endif %}
+
+{% if counts.all or not guide %}
+<section>
+  <h2>マイホース</h2>
+  {% include "horses/_tabs.html" %}
+  {% if view == "table" %}{% include "horses/_horse_table.html" with actions=True %}{% else %}{% include "horses/_horse_cards.html" %}{% endif %}
+  {% if rows %}<p class="muted"><small>最終確認から{{ stale_days }}日以上たった馬に {% icon "triangle-alert" "warn" %} を表示します。</small></p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

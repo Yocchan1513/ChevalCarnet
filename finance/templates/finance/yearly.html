@@ -1,0 +1,67 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}年間の収支 {{ y.year }}年 | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<div class="page-head">
+  <h1>年間の収支 {{ y.year }}年</h1>
+  <form method="get" class="row-actions" hx-boost="false">
+    <select name="year" aria-label="年" data-autosubmit>
+      {% for v in years %}<option value="{{ v }}" {% if v == y.year %}selected{% endif %}>{{ v }}年</option>{% endfor %}
+    </select>
+    <select name="basis" aria-label="費用の年の区切り" data-autosubmit>
+      <option value="month" {% if y.basis == 'month' %}selected{% endif %}>費用: 請求の対象月</option>
+      <option value="debit" {% if y.basis == 'debit' %}selected{% endif %}>費用: 引落日</option>
+    </select>
+    <noscript><button type="submit">表示</button></noscript>
+  </form>
+</div>
+<p class="notice">{{ y.basis_label }}。確定した請求書だけを数えています。</p>
+{% if y.drafts %}
+<p class="notice error">{% icon "triangle-alert" "warn" %} この年に未確定の請求書が{{ y.drafts|length }}件あります(数字に含まれません):
+  {% for inv in y.drafts %}<a href="{% url 'invoice_detail' inv.pk %}">{{ inv.club.name }} {{ inv.billing_month|month }}分</a>{% if not forloop.last %}、{% endif %}{% endfor %}</p>
+{% endif %}
+
+<div class="table-wrap">
+<table class="yearly">
+  <thead><tr><th>馬</th>{% for key, label in columns %}<th class="num">{{ label }}</th>{% endfor %}</tr></thead>
+  {% if y.rows %}
+  {% if y.horse_rows %}
+  <tbody>
+  {% for r in y.horse_rows %}
+  <tr class="club-row" style="--club-color: {{ r.club.css_color }}">
+    <td>{{ r.horse.name }}{% if not r.horse.is_current %} <small class="muted">({{ r.horse.status }})</small>{% endif %}
+      <br><small class="muted">{{ r.club.name }}</small></td>
+    {% for v in r.values %}<td class="num">{{ v|yen }}</td>{% endfor %}
+  </tr>
+  {% endfor %}
+  {% if y.fee_rows %}<tr class="subtotal"><th scope="row">馬の小計</th>{% for v in y.horse_total.values %}<td class="num">{{ v|yen }}</td>{% endfor %}</tr>{% endif %}
+  </tbody>
+  {% endif %}
+  {% if y.fee_rows %}
+  <tbody class="fees">
+  <tr class="group-head"><th colspan="{{ columns|length|add:1 }}" scope="rowgroup">会費 <small class="muted">クラブ共通の月会費・入会費など</small></th></tr>
+  {% for r in y.fee_rows %}
+  <tr class="club-row" style="--club-color: {{ r.club.css_color }}">
+    <td>{{ r.club.name }}</td>
+    {% for v in r.values %}<td class="num">{{ v|yen }}</td>{% endfor %}
+  </tr>
+  {% endfor %}
+  {% if y.horse_rows %}<tr class="subtotal"><th scope="row">会費の小計</th>{% for v in y.fee_total.values %}<td class="num">{{ v|yen }}</td>{% endfor %}</tr>{% endif %}
+  </tbody>
+  {% endif %}
+  <tfoot><tr><th>合計</th>{% for v in y.total.values %}<th class="num">{{ v|yen }}</th>{% endfor %}</tr></tfoot>
+  {% else %}
+  <tbody><tr><td colspan="{{ columns|length|add:1 }}">この年のデータがありません。</td></tr></tbody>
+  {% endif %}
+</table>
+</div>
+<ul class="muted yearly-notes">
+  <li>行の左端の帯はクラブの色です(クラブの設定で変えられます)。</li>
+  <li>出資金は割引を引いた額、維持費は遡り維持費を含みます。その他は入会費・補助金・月会費(下の「会費」の行)など。返金はマイナスで出ます。</li>
+  <li>賞金・分配金は実受取額(源泉徴収の後)。源泉徴収税額は、賞金・分配金の登録で入れた額です(入れていなければ 0)。</li>
+  <li>差し引き = 賞金・分配金 + 出資返戻 − (出資金 + 維持費 + 保険料 + その他 + 返金)。源泉徴収税額は引きません(実受取額で引かれているため)。</li>
+  <li>出資終了・引退の馬も含みます。収支の画面の回収率の数え方は変わりません。</li>
+</ul>
+<p><a href="{% url 'yearly' %}?year={{ y.year }}&amp;basis={{ y.basis }}&amp;csv=1" hx-boost="false">CSVで出力</a></p>
+{% endblock %}

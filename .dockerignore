@@ -1,0 +1,26 @@
+# イメージに入れないもの。Git に入れないもの(.gitignore)は、ここにも書く。
+# パターンは上の階層からの位置で当たる(.env はいちばん上だけ)。下の階層にもあるものは **/ を付ける
+# 実データ・個人情報・資料
+data
+data-dev
+pdf
+img
+memo
+private
+public
+report
+svg
+ChevalCarnet
+docs
+# 秘密の値(どの階層でも)
+**/.env
+**/.env.*
+compose.override.yaml
+compose.override.yml
+# イメージでは使わないもの(MCP サーバーは PC で動かす。.env にトークンがある)
+mcp
+**/.venv
+.git
+**/__pycache__
+**/.pytest_cache
+*:Zone.Identifier

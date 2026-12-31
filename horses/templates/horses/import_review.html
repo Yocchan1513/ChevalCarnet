@@ -1,0 +1,77 @@
+{% extends "core/base.html" %}
+{% block title %}中身を確かめる | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>中身を確かめる({{ kind.label }})</h1>
+<p>{{ batch.source }} ・ <a href="{% url 'import_columns' batch.pk %}">列の合わせ方を直す</a></p>
+<p>登録する <strong>{{ new_count }}件</strong> ・ もうある(飛ばす) {{ exists_count }}件 ・ {% if fix_count %}<strong class="stale">直してほしい {{ fix_count }}件</strong>{% else %}直してほしい 0件{% endif %}</p>
+
+{% if unknown or option %}
+<article>
+  <header>選んでほしいこと</header>
+  {% if unknown %}<p class="muted">分からない値があります。選ぶと、同じ値の行すべてに使います。</p>{% endif %}
+  <form method="post" hx-boost="false">
+    {% csrf_token %}
+    {% if unknown %}<div class="table-wrap"><table class="pick-table">
+      <thead><tr><th>表の値</th><th>どれにするか</th></tr></thead>
+      <tbody>
+      {% for u in unknown %}
+      <tr><td>{{ u.raw }}<br><small class="muted">{{ u.field.label }}{% if u.scope %}({{ u.scope }}){% endif %}・{{ u.count }}行</small></td>
+        <td><select name="{{ u.name }}" aria-label="{{ u.field.label }}「{{ u.raw }}」をどれにするか">
+          <option value="">（選択）</option>
+          {% if not u.required %}<option value="-" {% if u.chosen == "-" %}selected{% endif %}>空にする</option>{% endif %}
+          {% for value, name in u.options %}<option value="{{ value }}" {% if u.chosen == value|stringformat:"s" %}selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select></td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>{% endif %}
+    {% if option %}<label><input type="checkbox" name="option" value="1" {% if option_on %}checked{% endif %}> {{ option.1 }}</label><p class="muted">{{ option.2 }}</p>{% endif %}
+    <button type="submit" class="secondary">この選び方で確かめ直す</button>
+  </form>
+</article>
+{% endif %}
+
+{% if fix_count %}
+<article>
+  <header>直してほしい行(このままでは登録されません)</header>
+  <ul class="plain">{% for r in fix %}<li>{{ r.n }}行目{% if r.title %} {{ r.title }}{% endif %}: {{ r.errors|join:"、" }}</li>{% endfor %}</ul>
+  {% if fix_count > preview %}<p class="muted">初めの{{ preview }}件だけを出しています。</p>{% endif %}
+  <p><a href="{% url 'import_rest' batch.pk %}" hx-boost="false">この行だけを CSV で受け取る</a> <small class="muted">(理由つき。直してもう一度入れられます)</small></p>
+</article>
+{% endif %}
+
+{% if summary and new_count %}
+<article>
+  <header>{{ summary.title }}</header>
+  <p class="muted">{{ summary.note }}</p>
+  <div class="table-wrap"><table>
+    <thead><tr>{% for h in summary.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in summary.rows %}<tr>{% for c in r %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+</article>
+{% endif %}
+
+{% if new_count %}
+<article>
+  <header>登録する行</header>
+  <div class="table-wrap"><table>
+    <thead><tr><th class="num">行</th>{% for f in used %}<th>{{ f.label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in new %}<tr><td class="num">{{ r.n }}</td>{% for c in r.cells %}<td>{% if c.year and c.month %}{{ c|date:"Y/m/d" }}{% else %}{{ c }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% if new_count > preview %}<p class="muted">初めの{{ preview }}件だけを出しています。登録は{{ new_count }}件すべてです。</p>{% endif %}
+</article>
+{% endif %}
+
+{% if exists_count %}
+<details><summary>もうある行(飛ばします。上書きしません)</summary>
+  <ul class="plain">{% for r in exists %}<li>{{ r.n }}行目 {{ r.title }}: {{ r.exists }}</li>{% endfor %}</ul>
+  {% if exists_count > preview %}<p class="muted">初めの{{ preview }}件だけを出しています。</p>{% endif %}
+</details>
+{% endif %}
+
+<div class="row-actions">
+  {% if new_count %}<form method="post" action="{% url 'import_run' batch.pk %}" hx-boost="false" data-busy>{% csrf_token %}<input type="hidden" name="digest" value="{{ digest }}">
+    {% if kind.run_option %}<label><input type="checkbox" name="run_option" value="1"> {{ kind.run_option.1 }}</label><p class="muted">{{ kind.run_option.2 }}</p>{% endif %}
+    <button type="submit">{{ new_count }}件を登録する</button></form>{% endif %}
+  <form method="post" action="{% url 'import_cancel' batch.pk %}" hx-boost="false">{% csrf_token %}<button type="submit" class="secondary outline">やめる</button></form>
+</div>
+{% endblock %}

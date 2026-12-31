@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}ログイン | ChevalCarnet{% endblock %}
+{% block content %}
+<article class="login">
+  <img class="login-art" src="{% static 'core/brand/app-logo.svg' %}" alt="ChevalCarnet" width="160" height="187">
+  <h1>ログイン</h1>
+  {# hx-boost だと、ロック中の画面(429)が表示されないので外す #}
+  <form method="post" hx-boost="false">
+    {% csrf_token %}
+    {% if form.errors %}<p role="alert">ユーザー名またはパスワードが違います。</p>{% endif %}
+    <label>ユーザー名
+      <input type="text" name="username" autocomplete="username" autofocus required>
+    </label>
+    <label>パスワード
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit">ログイン</button>
+  </form>
+</article>
+{% endblock %}

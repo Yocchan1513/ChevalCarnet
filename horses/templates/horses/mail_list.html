@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}クラブから届いたメール | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>クラブから届いたメール</h1>
+{% if not configured %}
+<p class="notice">メールの見張りは動いていません。.env に MAIL_IMAP_HOST・MAIL_IMAP_USER・MAIL_IMAP_PASSWORD を設定してください(手順は docs/deploy.md)。</p>
+{% elif not started %}
+<p class="muted">まだ一度もメールを確認していません。数分以内に始まります(始めた時点より前のメールは対象外です)。</p>
+{% endif %}
+<p class="muted">クラブの設定の「差出人のメールアドレス」と件名の条件に合ったメールだけを記録し、Discord に知らせます。「お知らせにする」を押すと、件名と本文を写した登録画面が開きます(金額などの読み取りは、まだしません)。</p>
+{% if page.object_list %}
+<div class="table-wrap panel">
+<table class="mails">
+  <thead><tr><th>受信日時</th><th>クラブ</th><th>件名</th><th></th></tr></thead>
+  <tbody>
+  {% for m in page %}
+  <tr>
+    <td class="when">{{ m.received_at|date:"Y/m/d H:i" }}</td>
+    <td class="club">{% if m.club %}{% include "horses/_club.html" with club=m.club %}{% else %}<span class="muted">(削除したクラブ)</span>{% endif %}</td>
+    <td class="subject">{{ m.subject|default:"(件名なし)" }}</td>
+    <td class="make">{% if m.events.all %}<a href="{% url 'event_update' m.events.all.0.pk %}">お知らせを開く</a>{% else %}<a href="{% url 'event_create' %}?mail={{ m.pk }}">お知らせにする</a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.has_other_pages %}
+<div class="row-actions pager">
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}" role="button" class="outline">新しい</a>{% endif %}
+  <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}" role="button" class="outline">古い</a>{% endif %}
+</div>
+{% endif %}
+{% else %}
+<div class="empty-state">{% include "core/_empty_art.html" %}<p>まだメールはありません。</p></div>
+{% endif %}
+{% endblock %}

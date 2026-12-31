@@ -1,0 +1,33 @@
+{# 愛馬の歩み。nodes: timeline.build() の結果。今日より先のものと、これまでのものの間に「今日」の印を入れる #}
+<div class="list-tools">
+  <nav class="tabs-inline" aria-label="種別">{% for value, label in tl_groups.items %}<a href="?tab=timeline&amp;group={{ value }}&amp;order={{ tl_order }}" {% if tl_group == value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  <div class="list-options">
+    <nav class="view-switch" aria-label="並び">{% for value, label in tl_orders.items %}<a href="?tab=timeline&amp;group={{ tl_group }}&amp;order={{ value }}" {% if tl_order == value %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+    <div class="row-actions"><a href="{% url 'timeline_add' object.pk %}" role="button" class="secondary outline">{% icon "plus" %}手で足す</a></div>
+  </div>
+</div>
+{% if nodes %}
+<ol class="timeline">
+{% for n in nodes %}
+  {% if n.divider %}<li class="tl-today"><span>今日 {{ today|date:"Y/m/d" }}</span></li>{% endif %}
+  <li class="tl-item tl-{{ n.tone }}{% if n.date > today %} tl-future{% endif %}">
+    <div class="tl-card">
+      <div class="tl-head"><span class="badge tl-badge">{{ n.kind }}</span>
+        <time datetime="{{ n.date|date:'Y-m-d' }}">{% if n.when %}{{ n.when }}{% else %}{{ n.date|date:"Y/m/d (D)" }}{% endif %}</time>
+        {% for t in n.tags %}<span class="badge plain">{{ t }}</span>{% endfor %}</div>
+      {% if n.title %}<p class="tl-title">{{ n.title }}</p>{% endif %}
+      {% for line in n.lines %}<p class="tl-line">{{ line|linebreaksbr }}</p>{% endfor %}
+      {% if n.photos %}<div class="tl-photos">{{ n.photo_links }}</div>{% endif %}
+      <div class="tl-foot"><small class="muted">{{ n.source }}</small> <a href="{{ n.url }}"{% if n.url_label == "編集" %} class="quiet"{% endif %}>{{ n.url_label }}</a>
+        {% if n.confirm_url %}<form method="post" action="{{ n.confirm_url }}" class="inline-form">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="secondary outline">出走確定にする</button></form>{% endif %}
+        {% if n.entry %}<form method="post" action="{% url 'timeline_delete' n.entry.pk %}" class="inline-form" hx-boost="false" data-confirm="削除しますか?">{% csrf_token %}
+          <button type="submit" class="secondary outline">削除</button></form>{% endif %}
+        {% if n.remove_url %}<form method="post" action="{{ n.remove_url }}" class="inline-form" hx-boost="false">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="secondary outline">歩みから外す</button></form>{% endif %}</div>
+    </div>
+  </li>
+{% endfor %}
+</ol>
+<p class="muted"><small>レース・ステータスの移り変わり・近況の在厩場所・見込みから自動で作っています。写真は、前後7日でいちばん近い出来事に添えます。違う所は、それぞれの「編集」から元の記録を直してください。放牧と帰厩の日付は、近況の日付やステータスを変えた日なので、実際に移った日と数日ずれることがあります。近況に移った日が書かれていれば「確認が必要なもの」に候補が出るので、反映すると正しい日付になります。</small></p>
+{% else %}<div class="card empty-state">{% include "core/_empty_art.html" %}<p>{% if tl_group == "all" %}まだ歩みはありません。近況に在厩場所を入れるか、出走予定を登録すると、ここに並びます。{% else %}この種別の歩みはありません。{% endif %}</p></div>{% endif %}

@@ -1,0 +1,12 @@
+{% load money %}{% with name=request.resolver_match.url_name %}
+<nav class="subnav">
+  <a href="{% url 'summary' %}" {% if name == 'summary' or name == 'annual_report' %}aria-current="page"{% endif %}>集計</a>
+  <a href="{% url 'yearly' %}" {% if name == 'yearly' %}aria-current="page"{% endif %}>年間の収支</a>
+  <a href="{% url 'forecast' %}" {% if name == 'forecast' %}aria-current="page"{% endif %}>支払いの見通し</a>
+  <a href="{% url 'invoice_list' %}" {% if 'invoice' in name %}aria-current="page"{% endif %}>請求書</a>
+  <a href="{% url 'prize_list' %}" {% if 'prize' in name %}aria-current="page"{% endif %}>賞金・分配金</a>
+  <a href="{% url 'refund_list' %}" {% if 'refund' in name %}aria-current="page"{% endif %}>返金</a>
+  <a href="{% url 'fee_list' %}" {% if 'fee' in name %}aria-current="page"{% endif %}>定額費用</a>
+  {% paperless_on as paperless_on %}{% if paperless_on or 'paperless' in name %}<a href="{% url 'paperless_list' %}" {% if 'paperless' in name %}aria-current="page"{% endif %}>Paperless</a>{% endif %}
+</nav>
+{% endwith %}

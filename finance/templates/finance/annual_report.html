@@ -1,0 +1,100 @@
+{% load money %}<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ year }}年 年間レポート</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: "Noto Sans CJK JP", "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif; font-size: 10.5pt; color: #111; background: #fff; margin: 0; padding: 1rem; line-height: 1.5; }
+  .wrap { max-width: 190mm; margin: 0 auto; }
+  h1 { font-size: 17pt; margin: 0 0 .2rem; }
+  h2 { font-size: 12pt; margin: 1.4rem 0 .4rem; border-bottom: 1.5px solid #333; padding-bottom: .15rem; }
+  .meta { color: #555; font-size: 9pt; margin-bottom: 1rem; }
+  table { width: 100%; border-collapse: collapse; margin: .3rem 0; }
+  th, td { border-bottom: 1px solid #ccc; padding: .25rem .4rem; text-align: left; font-weight: normal; }
+  thead th { background: #eee; font-weight: bold; border-bottom: 1.5px solid #555; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.total th, tr.total td { font-weight: bold; border-top: 1.5px solid #333; }
+  .warn { border: 1.5px solid #b45309; background: #fff7ed; padding: .4rem .7rem; margin: .6rem 0; font-size: 9.5pt; }
+  .note { color: #555; font-size: 8.5pt; margin-top: 1.2rem; }
+  .toolbar { margin-bottom: 1rem; font-size: 10pt; }
+  .toolbar a { margin-right: 1rem; }
+  tr { break-inside: avoid; }
+</style>
+</head>
+<body>
+<div class="wrap">
+{% if not pdf %}
+<div class="toolbar">
+  <a href="{% url 'summary' %}?year={{ year }}">← 収支に戻る</a>
+  <a href="?{{ query }}{% if query %}&{% endif %}pdf=1">PDFで保存</a>
+  <a href="?monthly={% if opts.monthly %}0{% else %}1{% endif %}&horses={% if opts.horses %}1{% else %}0{% endif %}&recovery={% if opts.recovery %}1{% else %}0{% endif %}">月別表を{% if opts.monthly %}外す{% else %}含める{% endif %}</a>
+  <a href="?monthly={% if opts.monthly %}1{% else %}0{% endif %}&horses={% if opts.horses %}0{% else %}1{% endif %}&recovery={% if opts.recovery %}1{% else %}0{% endif %}">馬別の内訳を{% if opts.horses %}外す{% else %}含める{% endif %}</a>
+  <a href="?monthly={% if opts.monthly %}1{% else %}0{% endif %}&horses={% if opts.horses %}1{% else %}0{% endif %}&recovery={% if opts.recovery %}0{% else %}1{% endif %}">回収を{% if opts.recovery %}外す{% else %}含める{% endif %}</a>
+</div>
+{% endif %}
+
+<h1>{{ year }}年 出資と維持費の年間まとめ</h1>
+<div class="meta">作成日 {{ today|date:"Y/m/d" }} / 集計の対象は確定済みの請求書(請求の対象月が{{ year }}年のもの)</div>
+
+{% if drafts %}
+<div class="warn">未確定の請求書があるため、次の月の数字は含まれていません:
+  {% for c, m in drafts %}{{ c }} {{ m|month }}{% if not forloop.last %}、{% endif %}{% endfor %}</div>
+{% endif %}
+
+<h2>年間の合計</h2>
+<table>
+  <tr><th>出資金</th><td class="num">{{ s.overall.invest|yen }}</td></tr>
+  <tr><th>維持費・保険料・月会費ほか</th><td class="num">{{ s.overall.maint|yen }}</td></tr>
+  <tr class="total"><th>支出合計</th><td class="num">{{ s.overall.spend|yen }}</td></tr>
+  {% if opts.recovery %}
+  <tr><th>回収(賞金・分配金など)</th><td class="num">{{ s.overall.prize|yen }}</td></tr>
+  <tr><th>回収率(出資金込み)</th><td class="num">{{ s.overall.rate_all|pct }}</td></tr>
+  <tr><th>回収率(維持費のみ)</th><td class="num">{{ s.overall.rate_maint|pct }}</td></tr>
+  {% endif %}
+</table>
+
+<h2>区分別の内訳</h2>
+<table>
+  <thead><tr><th>区分</th><th class="num">金額</th></tr></thead>
+  {% for cat, amount in s.overall.category_items %}
+  <tr><td>{{ cat }}</td><td class="num">{{ amount|yen }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>クラブ別</h2>
+<table>
+  <thead><tr><th>クラブ</th><th class="num">出資金</th><th class="num">維持費等</th><th class="num">支出</th>{% if opts.recovery %}<th class="num">回収</th>{% endif %}</tr></thead>
+  {% for r in club_rows %}
+  <tr><td>{{ r.club.name }}</td><td class="num">{{ r.t.invest|yen }}</td><td class="num">{{ r.t.maint|yen }}</td><td class="num">{{ r.t.spend|yen }}</td>{% if opts.recovery %}<td class="num">{{ r.t.prize|yen }}</td>{% endif %}</tr>
+  {% endfor %}
+</table>
+
+{% if opts.horses %}
+<h2>馬別</h2>
+<table>
+  <thead><tr><th>馬</th><th class="num">出資金</th><th class="num">維持費等</th><th class="num">支出</th>{% if opts.recovery %}<th class="num">回収</th><th class="num">回収率</th>{% endif %}</tr></thead>
+  {% for r in horse_rows %}
+  <tr><td>{{ r.horse.name }}<br><span style="color:#666;font-size:8.5pt">{{ r.horse.club.name }}</span></td>
+    <td class="num">{{ r.t.invest|yen }}</td><td class="num">{{ r.t.maint|yen }}</td><td class="num">{{ r.t.spend|yen }}</td>
+    {% if opts.recovery %}<td class="num">{{ r.t.prize|yen }}</td><td class="num">{{ r.t.rate_all|pct }}</td>{% endif %}</tr>
+  {% endfor %}
+</table>
+<div class="note">月会費など、馬に紐づかないクラブ共通の費用は、馬別には含めず、クラブ別・合計に含めています。</div>
+{% endif %}
+
+{% if opts.monthly %}
+<h2>月別</h2>
+<table>
+  <thead><tr><th>月</th><th class="num">出資金</th><th class="num">維持費等</th><th class="num">支出</th>{% if opts.recovery %}<th class="num">回収</th>{% endif %}</tr></thead>
+  {% for m in s.monthly %}
+  <tr><td>{{ m.month|month }}</td><td class="num">{{ m.invest|yen }}</td><td class="num">{{ m.maint|yen }}</td><td class="num">{{ m.totals.spend|yen }}</td>{% if opts.recovery %}<td class="num">{{ m.prize|yen }}</td>{% endif %}</tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<div class="note">自分用の記録・確認用の資料です。税務上の計算(所得の計算や償却など)は含みません。申告に使う場合は、数字を元にご自身で、または税理士に確認してください。</div>
+</div>
+</body>
+</html>

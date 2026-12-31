@@ -1,0 +1,75 @@
+{% load static %}<!doctype html>
+<html lang="ja" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b111d">
+  <title>{% block title %}ChevalCarnet{% endblock %}</title>
+  {# HTML の中にスクリプトを直接書かない(core/middleware.py の CSP で動かない) #}
+  <script src="{% static 'core/early.js' %}"></script>
+  {# htmx: 「戻る」用に画面の中身を localStorage に残さない(お金の画面も残るため)。戻った時は読み直す #}
+  <meta name="htmx-config" content='{"historyCacheSize":0,"refreshOnHistoryMiss":true,"includeIndicatorStyles":false,"allowEval":false}'>
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="icon" href="{% static 'core/brand/favicon.svg' %}" type="image/svg+xml">
+  <link rel="icon" href="{% static 'core/icons/favicon.ico' %}" sizes="48x48">
+  <link rel="apple-touch-icon" href="{% static 'core/icons/apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'core/vendor/pico.min.css' %}">
+  <link rel="stylesheet" href="{% static 'core/app.css' %}">
+  <script src="{% static 'core/vendor/htmx.min.js' %}" defer></script>
+  {# 画面ごとの小さなスクリプト。hx-boost で入れ替わっても効くよう、ここで1回だけ読み込む #}
+  <script src="{% static 'core/page.js' %}" data-sw="{% url 'service_worker' %}" defer></script>
+  <script src="{% static 'core/sidebar.js' %}" defer></script>
+  <script src="{% static 'core/gallery.js' %}" defer></script>
+  <script src="{% static 'core/feed.js' %}" defer></script>
+  <script src="{% static 'core/lightbox.js' %}" defer></script>
+  <script src="{% static 'core/report-weight.js' %}" defer></script>
+  <script src="{% static 'core/report-batch.js' %}" defer></script>
+  <script src="{% static 'core/trend-chart.js' %}" defer></script>
+  <script src="{% static 'core/copy-text.js' %}" defer></script>
+  <script src="{% static 'core/yen-echo.js' %}" defer></script>
+  <script src="{% static 'core/club-form.js' %}" defer></script>
+  <script src="{% static 'core/line-rows.js' %}" defer></script>
+  <script src="{% static 'core/youtube.js' %}" defer></script>
+</head>
+<body hx-boost="true">
+  {% if user.is_authenticated %}
+  <nav class="tabs" aria-label="メインメニュー">
+    <div class="side-brand"><img src="{% static 'core/brand/app-image.svg' %}" alt="" width="96" height="112"><span>ChevalCarnet</span></div>
+    <a href="{% url 'home' %}" {% if nav_section == 'home' %}aria-current="page"{% endif %}>{% icon "house" %}<span>ホーム</span></a>
+    <a href="{% url 'report_list' %}" {% if nav_section == 'reports' %}aria-current="page"{% endif %}>{% icon "newspaper" %}<span>近況</span></a>
+    <a href="{% url 'summary' %}" {% if nav_section == 'money' %}aria-current="page"{% endif %}>{% icon "wallet" %}<span>収支</span></a>
+    <a href="{% url 'horse_list' %}" {% if nav_section == 'horses' %}aria-current="page"{% endif %}>{% icon "horse" %}<span>馬</span></a>
+    <a href="{% url 'more' %}" {% if nav_section == 'more' %}aria-current="page"{% endif %}>{% icon "ellipsis" %}<span>その他</span></a>
+    <button type="button" class="side-toggle" aria-expanded="true">{% icon "chevron-left" %}<span>メニューをたたむ</span></button>
+    <div class="side-foot">
+      <span class="side-version" title="{{ app_version.label }}">{{ app_version.version }}</span>
+      <form method="post" action="{% url 'logout' %}" hx-boost="false">{% csrf_token %}
+        <button type="submit" class="logout">{% icon "log-out" %}<span>ログアウト</span></button>
+      </form>
+    </div>
+  </nav>
+  {% endif %}
+  <main class="container {% if user.is_authenticated %}with-tabs{% endif %}">
+    {% if user.is_authenticated and demo_on %}<p class="notice demo-bar"><span>お試し中です。クラブと馬は架空のものです。</span> <a href="{% url 'demo_end' %}">お試しを終える</a></p>{% endif %}
+    {% if messages %}{% for m in messages %}<p class="notice {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if user.is_authenticated %}
+  {# 写真の拡大表示(lightbox.js)。写真のリンクに data-lightbox を付けると、ここで開く #}
+  <dialog id="lightbox" class="lightbox" aria-label="写真の拡大表示">
+    <div class="lb-stage">
+      <img class="lb-img" alt="">
+      <button type="button" class="lb-btn lb-prev" data-lb="prev">{% icon "chevron-left" %}<span class="sr-only">前の写真</span></button>
+      <button type="button" class="lb-btn lb-next" data-lb="next">{% icon "chevron-right" %}<span class="sr-only">次の写真</span></button>
+    </div>
+    <div class="lb-bar">
+      <p class="lb-caption"></p>
+      <p class="lb-actions"><span class="lb-count"></span>
+        <a class="lb-original" href="#" target="_blank" rel="noopener" hx-boost="false">{% icon "external-link" %}元の画像を開く</a></p>
+    </div>
+    <button type="button" class="lb-close" data-lb="close">{% icon "x" %}閉じる</button>
+  </dialog>
+  {% endif %}
+</body>
+</html>

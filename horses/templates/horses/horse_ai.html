@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% block title %}AI用 {{ object.name }} | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>AI用: {{ object.name }}</h1>
+  <div class="row-actions">
+    <a href="{% url 'horse_detail' object.pk %}" role="button" class="secondary outline">馬の詳細へ</a>
+  </div>
+</div>
+<p class="muted">他の AI に貼り付けて相談するための Markdown です。愛馬番号・持口・お金の情報は入りません。自分用メモは「メモも入れる」を選んだ時だけ入ります。近況の本文はそのまま入るので、本文に書かれた内容は外に出ます。</p>
+{% if range_error %}<p class="stale" role="alert">{{ range_error }}</p>{% endif %}
+<form method="get" class="filters ai-range">
+  <label>近況の範囲
+    <select name="range">{% for value, label in ranges %}<option value="{{ value }}"{% if value == range %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  <label>この日付以降<input type="date" name="since" value="{{ since|date:'Y-m-d' }}"></label>
+  <label class="ai-memo"><input type="checkbox" name="memo" value="1"{% if memo %} checked{% endif %}>メモも入れる</label>
+  <button type="submit" class="secondary">表示</button>
+</form>
+<div class="row-actions ai-actions">
+  <button type="button" data-copy-target="ai-text" data-copy-status="ai-status">コピー</button>
+  <a href="{% url 'horse_ai_md' object.pk %}?{{ query }}" role="button" class="outline" hx-boost="false" download>Markdownを保存</a>
+  <span id="ai-status" class="muted" role="status"></span>
+</div>
+<textarea id="ai-text" class="ai-text" rows="24" readonly aria-label="AI用の Markdown">{{ markdown }}</textarea>
+{% endblock %}

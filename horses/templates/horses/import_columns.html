@@ -1,0 +1,29 @@
+{% extends "core/base.html" %}
+{% block title %}列を合わせる | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>列を合わせる({{ kind.label }})</h1>
+<p>{{ batch.source }}・{{ batch.rows|length }}行。どの列を何に使うかを選んでください。同じ見出しの表なら、次からは聞きません。</p>
+{% for e in errors %}<p class="notice error">{{ e }}</p>{% endfor %}
+<form method="post" hx-boost="false">
+  {% csrf_token %}
+  <div class="table-wrap"><table class="pick-table">
+    <thead><tr><th>表の見出し(中身の例)</th><th>何に使うか</th></tr></thead>
+    <tbody>
+    {% for c in cols %}
+    <tr {% if c.unknown %}class="row-diff"{% endif %}><td>{{ c.header }}{% if c.unknown %} <small class="stale">分からない列</small>{% endif %}
+        <br><small class="muted">{{ c.samples|join:" / "|truncatechars:24 }}</small></td>
+      <td><select name="col-{{ c.index }}" aria-label="「{{ c.header }}」を何に使うか">
+        <option value="-">使わない</option>
+        {% for f in kind.fields %}<option value="{{ f.key }}" {% if f.key == c.key %}selected{% endif %}>{{ f.label }}{% if f.required %}(必須){% endif %}</option>{% endfor %}
+      </select></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if kind.needs_club %}
+  <label>クラブの列が無い時・空の時のクラブ
+    <select name="club"><option value="">（選択）</option>{% for c in clubs %}<option value="{{ c.pk }}" {% if c.pk == batch.default_club_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+  {% endif %}
+  <button type="submit">次へ(中身を確かめる)</button>
+</form>
+<form method="post" action="{% url 'import_cancel' batch.pk %}" hx-boost="false">{% csrf_token %}<button type="submit" class="secondary outline">やめる</button></form>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "core/base.html" %}
+{% block title %}ページが見つかりません | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="empty-state">{% include "core/_empty_art.html" %}
+  <h1>ページが見つかりません</h1>
+  <p>URLが違うか、消されたデータの可能性があります。</p>
+  <p><a href="{% url 'home' %}">ホームへ戻る</a></p>
+</div>
+{% endblock %}

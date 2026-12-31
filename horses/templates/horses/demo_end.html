@@ -1,0 +1,30 @@
+{% extends "core/base.html" %}
+{% block title %}お試しを終える | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>お試しを終える</h1>
+{% if plan.problems %}
+<article>
+  <header>先に直してほしい所</header>
+  <p>自分の記録と混ざっている所があります。このまま消すと自分の記録がこわれるので、まだ終えられません。</p>
+  <ul>{% for p in plan.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+</article>
+{% endif %}
+<article>
+  <header>消すもの</header>
+  <ul>
+    <li>お試しのクラブ{{ plan.clubs|length }}つ: {% for c in plan.clubs %}{{ c.name }}{% if not forloop.last %}、{% endif %}{% endfor %}</li>
+    <li>お試しの馬{{ plan.horses|length }}頭: {% for h in plan.horses %}{{ h.name }}{% if not forloop.last %}、{% endif %}{% endfor %}</li>
+    <li>その近況・写真・請求書などの記録 {{ plan.made }}件</li>
+    {% if plan.added %}<li><strong>お試しのクラブと馬に、自分で足した記録</strong>: {% for label, n in plan.added %}{{ label }} {{ n }}件{% if not forloop.last %}、{% endif %}{% endfor %}</li>{% endif %}
+  </ul>
+  <p class="muted">お試しのクラブや馬を書き換えて自分のものにしていた時も、消えます。</p>
+</article>
+<article>
+  <header>残すもの</header>
+  <p>自分で登録したクラブ {{ plan.kept_clubs }}つ・馬 {{ plan.kept_horses }}頭と、その記録。アプリの設定。</p>
+</article>
+<form method="post" class="row-actions" hx-boost="false">{% csrf_token %}
+  {% if not plan.problems %}<button type="submit">消して、自分の記録を始める</button>{% endif %}
+  <a href="{% url 'home' %}" role="button" class="secondary outline">まだ続ける</a>
+</form>
+{% endblock %}

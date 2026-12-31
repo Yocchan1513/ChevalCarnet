@@ -1,0 +1,737 @@
+/* ===== 配色: ロゴと同じ紺の地に、紙のクリーム。金は主要ボタンと選択中の印だけ。ダーク固定(Picoの変数を上書きする。色はここだけで決める) ===== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* もとの色。ほかの変数はここから作る */
+  --navy: #101827;          /* 地 */
+  --navy-deep: #0b111d;     /* サイドバー・入力欄 */
+  --navy-raised: #1a2438;   /* カード */
+  --navy-high: #24314a;     /* カードの見出し・選択中 */
+  --navy-line: #33425e;     /* 枠 */
+  --paper: #f0eadc;         /* 文字・ロゴの台紙 */
+  --paper-dim: #a9b4c6;     /* 控えめな文字 */
+  --gold: #d8ba80;          /* 主要ボタン・選択中の印 */
+  --link: #b3c8e8;     /* リンク */
+  --carnet-navy: #12274a;   /* ロゴの紺(台紙の上の文字) */
+  /* グラフの馬ごとの色(固定の順) */
+  --series-1: #5b9ee8; --series-2: #e2703d; --series-3: #35b98a; --series-4: #d9b45b;
+  --series-5: #df6f98; --series-6: #8fbf3f; --series-7: #a59cf0; --series-8: #f08a84;
+  --pico-font-family: var(--sans);      /* 見出し・ボタン・入力欄にも効かせるため、Pico の変数で決める */
+  --pico-background-color: var(--navy);
+  --pico-color: var(--paper);
+  --pico-h1-color: var(--paper); --pico-h2-color: var(--paper); --pico-h3-color: var(--paper);
+  --pico-h4-color: var(--paper); --pico-h5-color: var(--paper); --pico-h6-color: var(--paper);
+  --pico-muted-color: var(--paper-dim);
+  --pico-muted-border-color: var(--navy-line);
+  --pico-primary: var(--link);
+  --pico-primary-background: var(--gold);
+  --pico-primary-border: var(--gold);
+  --pico-primary-underline: rgba(179, 200, 232, .4);
+  --pico-primary-hover: #d6e3f6;
+  --pico-primary-hover-background: #e5cb98;
+  --pico-primary-hover-border: #e5cb98;
+  --pico-primary-hover-underline: #d6e3f6;
+  --pico-primary-focus: rgba(179, 200, 232, .3);
+  --pico-primary-inverse: #141c2b;
+  --pico-secondary: #c3cddc;
+  --pico-secondary-background: #35445f;
+  --pico-secondary-border: #566783;
+  --pico-secondary-hover: var(--paper);
+  --pico-secondary-hover-background: #42536f;
+  --pico-secondary-hover-border: #7c8eab;
+  --pico-secondary-underline: rgba(195, 205, 220, .5);
+  --pico-secondary-focus: rgba(195, 205, 220, .3);
+  --pico-secondary-inverse: #ffffff;
+  --pico-contrast: var(--paper);
+  --pico-contrast-background: var(--paper);
+  --pico-contrast-inverse: var(--navy);
+  --pico-card-background-color: var(--navy-raised);
+  --pico-card-border-color: var(--navy-line);
+  --pico-card-sectioning-background-color: var(--navy-high);
+  --pico-card-box-shadow: none;
+  --pico-form-element-background-color: var(--navy-deep);
+  --pico-form-element-border-color: #6a7c98;
+  --pico-form-element-color: var(--paper);
+  --pico-form-element-placeholder-color: #8f9bb0;
+  --pico-form-element-active-background-color: #080d17;
+  --pico-form-element-active-border-color: var(--link);
+  --pico-form-element-focus-color: var(--link);
+  --pico-table-border-color: rgba(200, 214, 236, .12);
+  --pico-table-row-stripped-background-color: rgba(200, 214, 236, .03);
+  --pico-del-color: #ff9d8f;
+  --pico-ins-color: #9ad8a4;
+  --pico-mark-background-color: #5b4a1f;
+  --pico-code-background-color: var(--navy-deep);
+  --pico-border-radius: .6rem;
+  /* 性別バッジ(白い文字で4.5以上のコントラストが出る色) */
+  --badge-m: #35669f;
+  --badge-f: #a84a72;
+  --badge-g: #5b687d;
+  --badge-plain: #303f5a;
+  /* ステータス: デビューまで=若草 / 出走している=青 / 休んでいる=灰青 / 引退・出資終了=控えめ。カードと表の左端の帯にも使う */
+  --status-prep: #94cba6;
+  --status-racing: #8fbaf2;
+  --status-rest: #b4bfd0;
+  --status-retired: var(--paper-dim);
+  /* 歩みの移動: 放牧(茶)/ 帰厩・入厩(青緑) */
+  --move-away: #d3a084;
+  --move-home: #7cc3c6;
+  --warn: #ffb09c;
+}
+/* Pico は画面が広いほど文字を大きくする(最大131%)。一覧が主なので、PC でも 17px にとどめる */
+@media (min-width: 768px) { :root { --pico-font-size: 106.25%; } }
+body { background: var(--pico-background-color); }
+
+/* =====================================================================
+   目次
+   1. トークン(余白・角丸・面の色)  2. 基本(見出し・文字)  3. シェル(サイドバー/下部タブ・本文)
+   4. 共通部品(レイアウト・表示・バー・分割)  5. 表  6. ページ別(ホーム・馬の一覧・フィード・馬の詳細・写真・収支)
+   7. 狭い画面(767px以下)はここ1か所
+   各セレクタは1か所だけで定義する(同じ名前を別の場所に足さない)。
+   ===================================================================== */
+
+/* ===== 1. トークン ===== */
+:root {
+  --tab-height: 3.8rem;
+  --side-width: 12.5rem;
+  --content-max: 76rem;
+  --radius: .9rem;        /* カード・表の外枠 */
+  --radius-sm: .6rem;     /* 中の部品(ボタン・入力欄・写真) */
+  --gap: 1.25rem;         /* カードどうしの間 */
+  --surface: var(--pico-card-background-color);
+  --surface-2: var(--pico-card-sectioning-background-color);
+  --line: var(--pico-muted-border-color);
+  --fs-xs: .78rem;
+  --fs-sm: .88rem;
+  /* ゴシック体。端末に入っているものを使う(外から読み込まない)。順に iPhone・Mac / Windows 11・Android / Windows 10 */
+  --sans: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, "Noto Sans CJK JP", system-ui, sans-serif;
+}
+
+/* ===== 2. 基本 ===== */
+h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: .9rem; }
+h2 { font-size: 1.15rem; font-weight: 700; margin-bottom: .6rem; }
+h3 { font-size: 1.1rem; }
+.muted { color: var(--pico-muted-color); }
+.stale { color: var(--warn); font-weight: 700; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.report-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+details summary { cursor: pointer; }
+/* 近況の折りたたみ: 閉じている時は本文の抜粋、開いた時は「閉じる」だけ(全文が下に出るので、抜粋を二重に見せない) */
+.report-fold > summary .when-open { display: none; }
+.report-fold[open] > summary .when-closed { display: none; }
+.report-fold[open] > summary .when-open { display: inline; color: var(--pico-primary); }
+
+/* ===== 3. シェル ===== */
+.tabs {
+  position: fixed; z-index: 10; display: flex; background: var(--navy-deep);
+  border-color: var(--line); border-style: solid; border-width: 1px 0 0 0;
+  left: 0; right: 0; bottom: 0; height: var(--tab-height); padding: .3rem .35rem;
+}
+.tabs a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; text-decoration: none;
+          font-size: .72rem; color: var(--pico-muted-color); border-radius: var(--radius-sm); }
+.tabs a:hover { color: var(--paper); }
+.tabs a .icon { width: 1.4rem; height: 1.4rem; margin: 0; }
+.tabs a .icon.filled { width: 1.25rem; height: 1.25rem; }
+/* 選択中: 面を明るくし、アイコンだけ金にする */
+.tabs a[aria-current="page"] { font-weight: 700; color: var(--paper); background: var(--navy-high); }
+.tabs a[aria-current="page"] .icon { color: var(--gold); }
+.side-brand, .side-toggle, .side-foot { display: none; }   /* ロゴ・たたむボタン・ログアウト・バージョンはPCのサイドバーだけ */
+main.with-tabs { padding-bottom: calc(var(--tab-height) + 1.5rem); }
+.login { max-width: 26rem; margin: 3rem auto; padding: 1.75rem; }
+/* ロゴは紺なので、クリームの台紙に載せる */
+.login-art { display: block; width: 11rem; height: auto; margin: 0 auto 1.5rem; padding: 1rem; background: var(--paper); border-radius: var(--radius); }
+
+@media (min-width: 768px) {
+  .tabs { top: 0; right: auto; bottom: 0; width: var(--side-width); height: auto; flex-direction: column; gap: .2rem;
+          border-width: 0 1px 0 0; padding: 1rem .8rem .8rem; overflow-y: auto; }
+  .tabs a { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: .75rem; padding: .7rem .9rem; font-size: .95rem; }
+  .tabs a .icon { width: 1.2rem; height: 1.2rem; }
+  .tabs a .icon.filled { width: 1.1rem; height: 1.1rem; }
+  .side-brand { display: flex; flex-direction: column; align-items: center; gap: .4rem; padding: .8rem .5rem .65rem; margin-bottom: .9rem;
+                background: var(--paper); border-radius: var(--radius); color: var(--carnet-navy); font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+  .side-brand img { width: 3.8rem; height: auto; }
+  .side-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .8rem .2rem 0 .9rem; border-top: 1px solid var(--line); }
+  .side-toggle { display: flex; align-items: center; gap: .75rem; width: auto; margin: auto 0 .4rem; padding: .55rem .9rem; font-size: var(--fs-xs);
+                 text-align: left; white-space: nowrap; background: none; border-color: transparent; color: var(--pico-muted-color); }
+  .side-toggle:hover { color: var(--paper); border-color: var(--line); }
+  .side-toggle .icon { width: 1.2rem; height: 1.2rem; margin: 0; }
+  .side-foot form { margin: 0; }
+  .side-version { font-size: var(--fs-xs); color: var(--pico-muted-color); }
+  .tabs .logout { width: auto; margin: 0; padding: .35rem .6rem; font-size: var(--fs-xs); background: none; color: var(--pico-muted-color); border-color: transparent; }
+  .tabs .logout:hover { color: var(--pico-color); border-color: var(--line); }
+  /* たたんだ時(sidebar.js): アイコンだけ。文字は読み上げ用に残して、目には見せない */
+  .side-mini { --side-width: 4rem; }
+  .side-mini .tabs { padding: .8rem .5rem; overflow-x: hidden; }
+  .side-mini :is(.tabs > a, .side-toggle) { justify-content: center; padding-left: 0; padding-right: 0; }
+  .side-mini :is(.tabs > a, .side-brand, .side-toggle, .logout) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .side-mini .side-brand { padding: .4rem; border-radius: var(--radius-sm); }
+  .side-mini .side-brand img { width: 1.9rem; }
+  .side-mini .side-toggle .icon { transform: rotate(180deg); }
+  .side-mini .side-foot { flex-direction: column-reverse; padding: .6rem 0 0; }
+  .side-mini .side-version { font-size: .65rem; }
+  .side-mini .logout .icon { margin: 0; }
+  /* 本文: サイドバーから離し、広い画面では最大幅で中央に寄せる */
+  main.with-tabs { margin-left: var(--side-width); margin-right: 0; width: calc(100% - var(--side-width)); max-width: none;
+                   padding: 1.25rem max(2rem, calc((100vw - var(--side-width) - var(--content-max)) / 2)) 3rem; }
+}
+
+/* ===== 4. 共通部品 ===== */
+/* カード: 面の明るさと細い枠で地から分ける(影は付けない) */
+article { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: var(--gap); }
+article > header { border-radius: var(--radius) var(--radius) 0 0; }
+article > :last-child { margin-bottom: 0; }
+/* PC で2つ並べる */
+.duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--gap); align-items: stretch; }
+main section { margin-bottom: 1.1rem; }
+.duo > .card, main > .duo { margin-bottom: 0; }
+main > .duo { margin-bottom: 1.4rem; }
+.card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: .85rem 1.1rem; }
+/* 線画アイコン(Lucide。{% icon %} で出す)。色は周りの文字色、大きさは文字に合わせる */
+.icon { display: inline-block; width: 1.1em; height: 1.1em; flex: none; vertical-align: -.2em; margin-right: .35em; }
+.icon.end { margin-right: 0; margin-left: .3em; }
+.icon.warn { color: var(--warn); }
+/* 自作の塗りのアイコン(馬)。線画と並べると重く見えるので少し小さくする */
+.icon.filled { width: 1em; height: 1em; }
+
+/* 空の状態(馬が未登録など): イラストと文言 */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1.5rem 1rem; text-align: center; color: var(--pico-muted-color); }
+.empty-state p { margin: 0; }
+.empty-art { width: 6.5rem; height: auto; padding: .6rem; background: var(--paper); border-radius: var(--radius); }
+
+/* 見出し行: タイトルと操作ボタン */
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.page-head h1, .page-head h2 { margin: 0; }
+.page-head:has(> h1) { margin-bottom: .9rem; }
+.page-head:has(> h1) > a[role="button"] { padding: .5rem 1rem; }
+.page-head a[role="button"] { margin: 0; }
+
+/* ボタン行 */
+.row-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.row-actions form { margin: 0; }
+.row-actions select { width: auto; margin: 0; }
+.row-actions button, .row-actions a[role="button"], td button { margin: 0; padding: .25rem .7rem; font-size: .85rem; width: auto; }
+.inline-form { display: inline; margin: 0 0 0 .6rem; }
+.inline-form button { width: auto; margin: 0; padding: .1rem .6rem; font-size: .8rem; }
+.pager { justify-content: center; margin: 1rem 0; }
+.pager { gap: .4rem; }
+.pager [role="button"] { margin: 0; padding: .35rem .8rem; font-size: .9rem; width: auto; }
+.pager [aria-disabled="true"] { opacity: .4; pointer-events: none; }
+/* データが置き換わる操作(復元など): 注意色のアウトライン。ほかのボタンより目立たせない */
+button.danger { width: auto; background: transparent; color: var(--warn); border-color: var(--warn); }
+button.danger:hover { background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); border-color: var(--warn); }
+
+/* 入力フォーム: 広い画面でも横いっぱいに広げない。1項目1ブロック、チェックボックスはラベルの横 */
+.page-form { max-width: 40rem; }
+h1 + .page-form, h1 + form.page-form { margin-top: 1rem; }
+.page-form .field { margin-bottom: var(--pico-spacing); }
+.page-form .field > :last-child, .page-form .field.check label { margin-bottom: 0; }
+.field.check label { display: flex; align-items: center; gap: .5rem; }
+.field.check input[type="checkbox"] { margin: 0; }
+input[type="checkbox"] { border-radius: .3rem; }
+.field.check small { display: block; margin-top: .25rem; color: var(--pico-muted-color); }
+.page-form > button[type="submit"] { margin-top: .5rem; }
+/* たたんでおく項目(クラブの登録) */
+.form-fold { margin: 0 0 .75rem; padding: .65rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); }
+.form-fold > summary { margin: 0; color: var(--pico-color); }
+.form-fold[open] > summary { margin-bottom: 1rem; }
+/* 保存ボタンが2つ並ぶ時(「保存」と「保存して続けて登録」) */
+/* 近況のまとめて登録: 1頭ごとのカード */
+.batch-form { max-width: 60rem; }
+.batch-form > .batch-head { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem 1rem; margin-bottom: var(--gap); }
+.batch-head .field { flex: 0 1 12rem; min-width: 0; }
+.batch-head .field, .batch-row .field { margin: 0; }
+.batch-head p { flex-basis: 100%; margin: 0; }
+.batch-title { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .9rem; margin-bottom: .5rem; }
+.batch-title h2 { margin: 0; font-size: 1.12rem; }
+.batch-same { display: flex; align-items: center; gap: .4rem; margin: 0; }
+.batch-title .batch-same { margin-left: auto; }
+.batch-same input { margin: 0; }
+.batch-row textarea { margin-bottom: .5rem; }
+.batch-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: end; gap: .5rem 1rem; }
+.batch-fields .field > :last-child, .batch-head .field > :last-child, .batch-fields :is(input, select) { margin-bottom: 0; }
+.batch-fields .field.check { align-self: end; padding-bottom: .6rem; }
+.batch-main { grid-template-columns: minmax(0, 1fr) 7.5rem auto; }
+.batch-row details { margin: .6rem 0 0; }
+.batch-row details .field { margin-bottom: .5rem; }
+.batch-notes { margin: 0 0 .5rem; padding: 0; }
+.batch-notes li { list-style: none; color: var(--gold); font-size: var(--fs-sm); }
+.batch-notes button { width: auto; margin: 0; padding: .1rem .6rem; font-size: var(--fs-sm); }
+.batch-form .form-actions { align-items: center; }
+.batch-notes:empty, .weight-hint:empty { display: none; }
+.form-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .5rem; }
+.form-actions button { width: auto; margin: 0; }
+
+/* 切り替えのタブ(一段沈めた枠の中で、選択中だけ明るい面)。Picoの nav は両端に広げるので打ち消す */
+nav.tabs-inline, nav.view-switch { display: flex; justify-content: flex-start; gap: .2rem; width: fit-content; max-width: 100%; margin: .5rem 0 1.25rem; padding: .25rem;
+  background: var(--navy-deep); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
+.tabs-inline a, .view-switch a { flex: 0 0 auto; width: auto; margin: 0; padding: .4rem 1rem; text-decoration: none; color: var(--pico-muted-color); white-space: nowrap; border-radius: var(--radius-sm); }
+.tabs-inline a:hover, .view-switch a:hover, .subnav a:hover { color: var(--paper); }
+.tabs-inline a[aria-current="page"], .view-switch a[aria-current="true"] { color: var(--paper); background: var(--navy-high); font-weight: 700; }
+.subnav { display: flex; justify-content: flex-start; gap: .3rem; flex-wrap: wrap; margin: 0 0 1.25rem; }
+.subnav a { padding: .35rem .9rem; text-decoration: none; color: var(--pico-muted-color); border: 1px solid transparent; border-radius: 999px; }
+.subnav a[aria-current="page"] { color: var(--paper); font-weight: 700; border-color: var(--gold); }
+
+/* 絞り込み: 項目名の下に入力欄、ボタンは入力欄の下端にそろえる */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem 1rem; align-items: end; margin-bottom: 1rem; }
+.filters label { display: flex; flex-direction: column; gap: .3rem; margin: 0; }
+.filters input, .filters select { margin-bottom: 0; }
+.filters button { margin: 0; align-self: end; }
+.filters.compact { grid-template-columns: repeat(2, minmax(8rem, 12rem)) auto; justify-content: end; }
+.feed-tools { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+.feed-tools button, .feed-tools select { margin: 0; width: auto; }
+.feed-tools form { margin: 0; }
+/* クラブから届いたメールの一覧 */
+table.mails td, table.mails th { vertical-align: top; }
+table.mails .when, table.mails .club, table.mails .make { white-space: nowrap; }
+
+/* 一覧の上: 左に現役/引退のタブ、右に並び替え */
+.list-tools { display: flex; align-items: center; justify-content: space-between; gap: .6rem 1rem; flex-wrap: wrap; margin: .5rem 0 .9rem; }
+.list-tools nav.tabs-inline, .list-tools nav.view-switch { margin: 0; }
+.list-tools form { margin: 0; }
+.list-options { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.list-tools select { margin: 0; width: auto; padding-top: .3rem; padding-bottom: .3rem; font-size: var(--fs-sm); }
+
+/* バッジ */
+.badge { display: inline-block; padding: .05rem .65rem; border-radius: 999px; font-size: .82rem; line-height: 1.5; color: #fff; background: var(--badge-plain); white-space: nowrap; }
+.badge.sex-m { background: var(--badge-m); }
+.badge.sex-f { background: var(--badge-f); }
+.badge.sex-g { background: var(--badge-g); }
+.badge.plain, .badge.stable { color: var(--pico-color); }
+.badge.kind { background: transparent; border: 1px solid var(--line); color: var(--pico-muted-color); }
+.badge.unchecked { background: transparent; border: 1px solid var(--warn); color: var(--warn); }
+/* ステータス: 性別バッジ(塗り)・クラブの色の丸と紛れないよう、枠線の形にする */
+.status-prep { --st: var(--status-prep); }
+.status-racing { --st: var(--status-racing); }
+.status-rest { --st: var(--status-rest); }
+.status-retired { --st: var(--status-retired); }
+.badge.status { color: var(--st, var(--pico-muted-color)); border: 1px solid color-mix(in srgb, var(--st, var(--line)) 60%, transparent);
+  background: color-mix(in srgb, var(--st, transparent) 12%, transparent); }
+/* 確認の済み・まだ */
+.badge.todo { background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 60%, transparent); color: var(--warn); }
+.badge.done { background: color-mix(in srgb, var(--pico-ins-color) 12%, transparent); border: 1px solid color-mix(in srgb, var(--pico-ins-color) 50%, transparent); color: var(--pico-ins-color); }
+/* 馬体重の増減。増えた・減ったに良し悪しは無いので、色で分けず符号で示す */
+.badge.delta { color: var(--pico-color); font-variant-numeric: tabular-nums; }
+.badge.stable em { font-style: normal; margin-left: .4rem; padding: 0 .3rem; border-radius: .25rem; background: #6b5320; color: #fff; font-size: .72rem; }
+.badges { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.sexage { white-space: nowrap; }
+/* クラブの色の丸。色は style="--club-color: #xxxxxx" で渡す。性別バッジ(四角)と区別するため必ず円にする */
+.club-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; margin-right: .4em; vertical-align: .05em;
+  background: var(--club-color, #8A94A6); box-shadow: 0 0 0 1px rgba(255, 255, 255, .45); }
+.age { margin-left: .25rem; }
+
+/* 通知・お知らせ */
+.notice { --tone: var(--gold); border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent); background: color-mix(in srgb, var(--tone) 9%, transparent);
+  border-radius: var(--radius-sm); padding: .5rem 1rem; margin-bottom: 1rem; }
+.demo-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem 1rem; }
+.notice.error { --tone: var(--pico-del-color); }
+.notice.success { --tone: var(--pico-ins-color); }
+
+/* 面(カード・表の外枠) */
+.panel { border: 1px solid var(--pico-card-border-color); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+
+/* 全幅のバー(「馬の詳細へ」など。開閉の見出し行にも使う) */
+.bar-link { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%; margin: 0; padding: .8rem 1rem;
+            border-radius: var(--radius-sm); background: var(--navy-high); color: var(--paper); text-decoration: none; }
+.bar-link .icon { margin: 0; }
+.bar-link:hover { background: var(--pico-secondary-background); color: var(--paper); }
+
+/* 分割: 左に写真、右に本文。写真が無ければ本文だけ。狭い画面では縦に並べる */
+.split { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 1rem; }
+.split:not(:has(.report-photos)) { grid-template-columns: minmax(0, 1fr); }
+
+/* 写真とキャプション(「撮影日 場所 説明」と「出典」は別の行) */
+.report-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem; align-content: start; max-width: 36rem; }
+.report-photos figure { margin: 0; }
+.report-photos img, .photo-large img, .gallery img { width: 100%; height: auto; border-radius: var(--radius-sm); display: block; background: var(--navy-deep); }
+/* 近況の YouTube(_youtube.html・youtube.js)。押すまではサムネイルだけ。ショートは縦長 */
+.yt-list { display: grid; gap: .8rem; margin-bottom: 1rem; }
+.yt { margin: 0; width: 100%; max-width: 32rem; }
+.yt-short { max-width: 13.5rem; }
+.yt-play, .yt-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-sm); background: #000; }
+.yt-short .yt-play, .yt-short .yt-frame { aspect-ratio: 9 / 16; }
+.yt-play { position: relative; padding: 0; margin: 0; overflow: hidden; cursor: pointer; }
+.yt-play img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yt-icon { position: absolute; inset: 0; margin: auto; width: 3.6rem; height: 3.6rem; display: grid; place-items: center;
+  border-radius: 50%; background: rgb(0 0 0 / .65); color: #fff; }
+.yt-icon svg { width: 1.6rem; height: 1.6rem; margin: 0 0 0 .2rem; fill: currentColor; }
+.yt-play:hover .yt-icon, .yt-play:focus-visible .yt-icon { background: var(--gold); color: var(--pico-primary-inverse); }
+.yt figcaption { font-size: var(--fs-sm); margin-top: .3rem; }
+.report-photos figcaption, .gallery figcaption { font-size: .8rem; color: var(--pico-muted-color); margin-top: .3rem; }
+.cap-line { display: block; }
+
+/* 写真の拡大表示(ライトボックス。lightbox.js)。暗い背景いっぱいに、写真は画面に収まる大きさで */
+html.lb-open { overflow: hidden; }
+dialog.lightbox { padding: 0; background: rgba(6, 10, 18, .95); color: var(--paper); }
+/* Picoの dialog は中身を中央に寄せるので、表示枠を画面いっぱいに広げ直す(矢印を画面の左右の端に置くため) */
+dialog.lightbox[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); justify-content: stretch; align-content: stretch; }
+.lb-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 3.75rem 4.5rem .5rem; }
+/* 高さは画面から、上の余白(×ボタン)と下のキャプション欄の分を引く。縦長・横長どちらも切れない */
+.lb-img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 9.5rem); object-fit: contain; border-radius: var(--radius-sm); }
+.lb-btn, .lb-close { position: absolute; display: inline-flex; align-items: center; justify-content: center; margin: 0; width: auto;
+  color: #fff; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .28); }
+.lb-btn:hover, .lb-close:hover { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .45); color: #fff; }
+.lb-btn { top: 50%; transform: translateY(-50%); width: 3rem; height: 3rem; padding: 0; border-radius: 50%; }
+.lb-btn .icon { width: 1.6rem; height: 1.6rem; margin: 0; }
+.lb-prev { left: 1rem; }
+.lb-next { right: 1rem; }
+.lb-close { top: .75rem; right: .75rem; padding: .35rem .85rem; border-radius: 999px; font-size: .9rem; }
+.lb-bar { padding: .6rem 1rem 1rem; text-align: center; font-size: var(--fs-sm); }
+.lb-caption { margin: 0 0 .35rem; }
+.lb-actions { display: flex; justify-content: center; gap: 1.2rem; margin: 0; color: rgba(240, 234, 220, .75); }
+.lb-original { color: var(--link); }
+
+/* ===== 5. 表 ===== */
+/* 表はどれも1枚のカードに載せる(カードの中の表は、枠を重ねない)。セルの地の色は付けず、面の色を見せる */
+.table-wrap { overflow-x: auto; margin-bottom: var(--gap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.table-wrap > table { margin-bottom: 0; }
+.table-wrap > table > tbody > tr:last-child > * { border-bottom: 0; }
+article .table-wrap, details .table-wrap, .card .table-wrap { border: 0; border-radius: 0; background: none; }
+th, td { background: transparent; }
+thead th { color: var(--pico-muted-color); font-size: var(--fs-sm); font-weight: 600; }
+.table-wrap th:first-child, .table-wrap td:first-child { padding-left: 1.1rem; }
+.table-wrap th:last-child, .table-wrap td:last-child { padding-right: 1.1rem; }
+article .table-wrap th:first-child, article .table-wrap td:first-child { padding-left: .25rem; }
+.table-wrap.panel { overflow-x: auto; }
+table.horses th { background: var(--surface-2); white-space: nowrap; font-size: var(--fs-sm); }
+table.horses td, table.horses th { padding: .7rem .25rem; vertical-align: middle; }
+table.horses { font-size: .86rem; }
+/* 行の左端の帯 = ステータスの色 */
+table.horses tbody tr:not(.empty) > td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--st, var(--line)) 60%, var(--line)); }
+table.horses td.name { font-size: 1rem; white-space: nowrap; }
+table.horses td[data-label="クラブ"] { max-width: 9.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ext { margin-left: .3rem; font-size: .85rem; text-decoration: none; }
+.ext .icon { margin: 0; }
+table.horses td[data-label="最終更新"], table.horses td[data-label="最終確認"], table.horses td[data-label="性齢"], table.horses td[data-label="ステータス"], table.horses td[data-label="馬体重"], table.horses td.actions { white-space: nowrap; }
+table.horses .row-actions { flex-wrap: nowrap; gap: .35rem; }
+table.horses td.actions button, table.horses td.actions a[role="button"] { padding: .22rem .4rem; white-space: nowrap; }
+.loc { display: inline-block; max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+/* 一覧の表のクラブは略称(_club.html の short)。略称が空でクラブ名のままの時は、長ければ省略する
+   (全文はセルの title。表の列は max-width が効かないので、中の span で切る) */
+table.horses .club-label { display: inline-block; max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+
+table.info { margin: 0; font-size: .94rem; }
+table.info th { width: 7.5rem; font-weight: 500; color: var(--pico-muted-color); font-size: var(--fs-sm); padding: .32rem .55rem; white-space: nowrap; vertical-align: top; }
+table.info td { padding: .32rem .55rem; }
+.cross-items { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; }
+
+/* 請求書の明細: 欄の高さと上端をそろえ、金額の確認の表示は欄の下に */
+.lines input:not([type="checkbox"]), .lines select { margin: 0; height: 2.5rem; padding: .35rem .5rem; min-width: 5.5rem; }
+.lines td { vertical-align: top; padding: .4rem .3rem; }
+.lines td.num { line-height: 2.5rem; white-space: nowrap; }
+.ai-range { grid-template-columns: repeat(auto-fit, minmax(9rem, 12rem)); }
+.ai-range .ai-memo { flex-direction: row; align-items: center; align-self: center; }
+.lines .yen-echo { margin: .25rem 0 0; font-size: var(--fs-sm); }
+.line-delete label { position: relative; display: inline-flex; align-items: center; gap: .3rem; height: 2.5rem; margin: 0; cursor: pointer; }
+.line-delete input[type="checkbox"] { margin: 0; }
+.add-line { width: auto; margin: .5rem 0; }
+form > .row-actions:last-child { margin-bottom: 1rem; }
+.lines .field, .lines ul.errorlist { margin: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.yen-echo { display: block; margin: -.6rem 0 .75rem; color: var(--pico-muted-color); font-variant-numeric: tabular-nums; }
+.yen-echo:empty { display: none; }
+/* キーボードで動かした時の印(日付・ファイルなどの欄にも) */
+:focus-visible, input[type="date"]:focus, input[type="month"]:focus, input[type="time"]:focus { outline: 2px solid var(--pico-primary) !important; outline-offset: 2px; }
+.row-warn { background: color-mix(in srgb, var(--pico-del-color) 10%, transparent); }
+.row-diff { background: color-mix(in srgb, var(--pico-primary) 12%, transparent); }
+/* 読み取り候補の「この1か所を直すと検算がすべて合う」 */
+.fix-suggestion p { margin: 0 0 .4rem; }
+.fix-suggestion form { margin: .2rem 0 .4rem; }
+.fix-suggestion button { width: auto; margin: 0; }
+/* 読み取り候補の馬の行と、「未登録の馬」を馬に結び付ける欄(選ぶ欄・チェック・ボタンを1行に。狭い画面では折り返す) */
+.candidate-horse { margin: 0 0 .5rem; display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center; }
+.candidate-horse .inline-form { margin: 0; }
+.link-horse { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center; margin: 0 0 .75rem; }
+.link-horse select { width: auto; min-width: 12rem; max-width: 100%; margin: 0; }
+.link-horse label { margin: 0; }
+.link-horse button { width: auto; margin: 0; }
+.heading-kinds select { width: auto; min-width: 11rem; margin: 0; }
+.heading-kinds button { width: auto; }
+@media (max-width: 600px) {   /* スマホは、選ぶ欄を見出しと金額の下に置く(横に送らなくても選べるように) */
+  .heading-kinds thead { display: none; }
+  .heading-kinds tr { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--pico-table-border-color); }
+  .heading-kinds td { border: 0; }
+  .heading-kinds td:last-child { grid-column: 1 / -1; padding-top: 0; }
+  .heading-kinds select { width: 100%; }
+}
+.link-horse p { flex-basis: 100%; margin: 0; font-size: var(--fs-sm); }
+
+/* ===== 6. ページ別 ===== */
+/* 近況フィード */
+details.feed-card { border: 1px solid var(--pico-card-border-color); border-radius: var(--radius); background: var(--surface); padding: 0; margin-bottom: var(--gap); overflow: hidden; }
+details.feed-card > summary { display: block; list-style: none; padding: 0; color: var(--pico-color); }
+details.feed-card > summary::-webkit-details-marker { display: none; }
+details.feed-card > summary::after { display: none; }   /* Picoの矢印は使わず、下の開閉バーで示す */
+.fc-head { display: flex; align-items: baseline; gap: .2rem .6rem; flex-wrap: wrap; padding: 1rem 1.2rem .6rem; }
+/* Picoの summary の文字色(薄い)を打ち消し、馬名ははっきり見せる */
+.fc-name { font-size: 1.25rem; font-weight: 600; color: var(--pico-color); }
+.fc-sex { color: var(--pico-color); }
+.fc-club { margin-left: auto; font-size: var(--fs-sm); }
+.fc-line { display: block; margin: 0 1.2rem; padding: .55rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--pico-muted-color); }
+.fc-toggle { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .75rem 1rem; color: var(--pico-primary); }
+.fc-toggle .when-open { display: none; }
+details[open] > summary .fc-toggle .when-open { display: inline; }
+details[open] > summary .fc-toggle .when-closed { display: none; }
+details.feed-card[open] > summary .fc-oneword { display: none; }   /* 開いた時は一言(本文の先頭のことがある)を隠す。下に全文が出る */
+.fc-body { padding: 0 1.2rem 1.2rem; border-top: 1px solid var(--line); }
+.fc-summary { margin: 1rem 0; color: var(--pico-muted-color); }
+.fc-report { margin-bottom: 1.4rem; }
+.fc-date { margin-bottom: .6rem; }
+
+/* 馬の詳細・写真 */
+.detail-top { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1.5rem; margin-bottom: 1.5rem; align-items: start; }
+.gallery { margin: 0; }
+.gallery .thumbs { display: flex; gap: .4rem; margin-top: .6rem; overflow-x: auto; }
+.gallery .thumb { flex: 0 0 4.2rem; border: 2px solid transparent; border-radius: var(--radius-sm); overflow: hidden; }
+.gallery .thumb[aria-current="true"] { border-color: var(--pico-primary); }
+.gallery .thumb img { aspect-ratio: 1; object-fit: cover; }
+.no-photo { padding: 2.5rem 1rem; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius-sm); color: var(--pico-muted-color); }
+.detail-top > table.info { border-collapse: separate; border-spacing: 0; padding: .6rem .8rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.detail-top > table.info tr:last-child > * { border-bottom: 0; }
+.badges + .event-line { margin-bottom: 1.25rem; }
+.detail-tabs { margin-top: 1rem; }
+.photo-large img { max-height: 70vh; object-fit: contain; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .7rem; margin-bottom: 1rem; }
+.photo-cell { display: block; font-size: var(--fs-xs); color: var(--pico-muted-color); }
+.photo-cell a { text-decoration: none; }
+.photo-cell span a { margin-left: .4rem; }
+.photo-cell img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); display: block; }
+
+/* ホーム・馬の一覧・収支・その他 */
+/* 今日確認するクラブ: 1クラブ1つの横長のピル */
+.check-row { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+.check-row h2 { margin: 0; }
+.check-list { display: flex; flex-wrap: wrap; gap: .6rem; }
+.check-pill { display: flex; align-items: center; gap: .4rem .8rem; flex-wrap: wrap; padding: .3rem .4rem .3rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1.6rem; }
+.check-pill form { margin: 0; }
+.check-pill button, .check-pill a[role="button"] { width: auto; margin: 0; padding: .3rem .9rem; font-size: var(--fs-sm); border-radius: 999px; }
+.check-pill .ext { margin: 0; }
+/* 確認が必要なもの: 閉じている時は件数の内訳だけ */
+details.attention { padding: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+details.attention > summary { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .9rem; position: relative; padding: .65rem 3rem .65rem 1.1rem; margin: 0; color: var(--pico-color); }
+details.attention > summary::after { position: absolute; right: 1.1rem; top: .95rem; margin: 0; float: none; }
+details.attention h2 { margin: 0; }
+.att-counts { display: flex; flex-wrap: wrap; gap: .35rem; }
+.att-body { padding: 0 1.1rem .9rem; }
+.att-list > .event-line { display: grid; grid-template-columns: 5rem minmax(0, 1fr) auto; gap: .3rem 1rem; align-items: start; margin: 0; padding: .75rem 0; border-top: 1px solid var(--pico-table-border-color); }
+.att-list > .event-line > strong { min-width: 0; color: var(--pico-muted-color); font-size: var(--fs-sm); line-height: 1.7; }
+.att-list .muted { display: block; font-size: var(--fs-sm); }
+.att-actions { display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; max-width: 18rem; }
+.att-actions .inline-form { margin: 0; }
+.att-more { margin: .75rem 0 0; }
+/* はじめに: 手順の番号と、次の手順のボタン */
+.guide ol { list-style: none; margin: .5rem 0 1rem; padding: 0; }
+.guide li { list-style: none; display: flex; gap: .75rem; margin: 0; padding: .6rem 0; border-top: 1px solid var(--pico-table-border-color); color: var(--pico-muted-color); }
+.guide li:first-child { border-top: 0; }
+.guide li > div { min-width: 0; }
+.guide li.current strong { color: var(--pico-color); }
+.guide li p { margin: .2rem 0 .6rem; }
+.guide .mark { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; border: 1px solid var(--line); border-radius: 50%; font-size: var(--fs-sm); }
+.guide li.current .mark { border-color: var(--gold); color: var(--gold); }
+.guide form { margin: 0; }
+.guide-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.guide form button { width: auto; margin: 0; padding: .25rem .7rem; font-size: .85rem; }
+/* 出走予定・結果と、期限・予定: 1件を2行(いつ / 何)で */
+.agenda { list-style: none; margin: 0; line-height: 1.45; padding: 0; }
+.agenda li { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0; padding: .45rem 0; border-top: 1px solid var(--pico-table-border-color); }
+.agenda li:first-child { border-top: 0; }
+.agenda li > div { min-width: 0; }
+.agenda .when { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; color: var(--pico-muted-color); font-size: var(--fs-sm); }
+.agenda .when strong { color: var(--pico-color); }
+.agenda .when .badge { font-size: .75rem; }
+.agenda .finish { flex: none; text-align: right; font-size: var(--fs-sm); }
+.agenda .finish strong { font-size: 1.15rem; }
+.card > .page-head, .card > h2 { margin-bottom: .2rem; }
+.card h3 { margin: .5rem 0 0; font-size: var(--fs-sm); color: var(--pico-muted-color); }
+/* 馬のカード。左端の帯 = ステータスの色 */
+.horse-cards + .muted { margin-top: calc(var(--gap) + 1rem); }
+.horse-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 var(--gap); margin-bottom: calc(-1 * var(--gap)); }
+/* 同じ段のカードは行の高さを共有する(subgrid)。名前の行だけ高いカードがあっても、体重の行が横にそろう */
+.horse-card { grid-row: span 4; grid-template-rows: subgrid; display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: 0 .9rem; margin: 0 0 var(--gap); padding: .8rem .95rem .75rem;
+  background: var(--surface); border: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--st, var(--line)) 60%, var(--line)); border-radius: var(--radius); }
+/* 写真は小さな角丸、まだ無い馬はさらに小さい丸のシルエット */
+.hc-photo { grid-row: 1 / span 3; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; }
+.hc-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; border-radius: var(--radius-sm); }
+.hc-photo .icon { box-sizing: border-box; width: 2.6rem; height: 2.6rem; margin: 0; padding: .65rem; border-radius: 50%; background: var(--navy-high); color: var(--pico-muted-color); }
+.hc-main { display: contents; }
+.hc-main > * { grid-column: 2; min-width: 0; }
+/* 長い馬名でバッジが入り切らない時は、名前を折り返さず、バッジを下の行に回す */
+.hc-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem .35rem; }
+.hc-head .badge { padding-inline: .5rem; }
+.hc-name { font-size: 1.05rem; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.hc-name a:first-child { color: var(--paper); text-decoration: none; }
+.hc-name a:first-child:hover { text-decoration: underline; }
+/* 列が並ぶ画面では1行にそろえ、長い在厩場所は省略する(狭い画面は1列なので、折り返して全部見せる。7節) */
+.hc-sub { display: flex; align-items: center; gap: .1rem .8rem; margin: .15rem 0 0; font-size: var(--fs-sm); color: var(--pico-muted-color); }
+/* 長い在厩地は1行で省略する(全文は title) */
+.hc-sub > span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hc-sub > span:last-child { flex: 0 1 auto; min-width: 0; }
+.hc-weight { display: flex; align-items: baseline; flex-wrap: wrap; gap: .1rem .5rem; margin-top: .3rem; }
+.hc-weight strong { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* 下の段: 左に日付、右に操作 */
+.hc-foot { grid-column: 1 / -1; margin-top: .45rem; align-self: end; display: flex; align-items: flex-end; justify-content: space-between; gap: .5rem; }
+.hc-dates { font-size: var(--fs-xs); line-height: 1.5; }
+.hc-dates span { display: block; }
+.hc-foot .row-actions { flex-wrap: nowrap; gap: .4rem; }
+.hc-foot .row-actions > * { white-space: nowrap; }
+.memo-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-line { margin: .3rem 0; }
+.event-line strong { display: inline-block; min-width: 5.5rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 var(--gap); }
+.stats article { margin: 0 0 var(--gap); padding: 1.1rem 1.25rem; }
+.stats strong { display: block; font-size: 1.7rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.chart-box { position: relative; height: 18rem; margin-bottom: 1rem; }
+/* 推移タブの調教時計: 日付と数字は折り返さない */
+.training-list td:first-child, .training-list td.num { white-space: nowrap; }
+.training-list { font-size: var(--fs-sm); }
+.training-list td:nth-child(3), .training-list th { white-space: nowrap; }
+.training-list td:nth-child(3) small { white-space: normal; }
+.training-list td.row-actions a, .training-list td.row-actions button { white-space: nowrap; }
+.training-list .kind-toggle { margin: .2rem 0 0; }
+.training-list .kind-toggle button { padding: .1rem .45rem; font-size: .75rem; white-space: nowrap; }
+.training-list .kind-toggle small { display: block; }
+/* 年間の収支: クラブ共通の行は少し沈め、数字は折り返さない。注記は小さく */
+.yearly { font-size: var(--fs-sm); }
+.yearly th, .yearly td { padding: .45rem .4rem; }
+.yearly td.num, .yearly th.num { white-space: nowrap; }
+.yearly td:first-child, .yearly th:first-child { min-width: 9rem; }
+.yearly tr.club-row > td:first-child { box-shadow: inset 4px 0 0 var(--club-color, #8A94A6); padding-left: .8rem; }
+.yearly tr.subtotal > th:first-child, .yearly tr.group-head th { padding-left: .8rem; }
+.yearly tr.group-head th { padding-top: 1.1rem; font-weight: 600; border-bottom: 1px solid var(--pico-muted-border-color); }
+.yearly tr.group-head small { font-weight: normal; margin-left: .4rem; }
+.yearly tr.subtotal th, .yearly tr.subtotal td { background: color-mix(in srgb, var(--pico-muted-color) 8%, transparent); font-weight: 600; }
+.forecast { font-size: var(--fs-sm); }
+.forecast th, .forecast td { padding: .45rem .5rem; }
+.forecast .num, .forecast > tbody > tr > th { white-space: nowrap; }
+.forecast .forecast-lines > td { padding-top: 0; }
+/* 内訳: スマホでは表ごと横に動くので、画面の幅に収めて左に留める(金額が右に切れないように) */
+.forecast details { margin: 0; position: sticky; left: 0; width: min(34rem, calc(100vw - 5rem)); }
+.forecast details table { margin: 0; }
+.forecast details summary { color: var(--pico-muted-color); }
+.forecast > tbody > tr:has(+ .forecast-lines) > * { border-bottom: 0; }
+.yearly-notes { font-size: var(--fs-sm); padding-left: 1.2rem; }
+/* Paperless の取り込み: 件数は横に並べ(狭い画面では折り返す)、表の見出しと日時・クラブ・対象月・結果は折り返さない */
+.paperless-counts { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; }
+.paperless-docs th, .paperless-docs td:nth-child(1), .paperless-docs td:nth-child(3), .paperless-docs td:nth-child(4), .paperless-docs td:nth-child(5) { white-space: nowrap; }
+/* 左の値に対して、右の欄で選ぶ表(CSV から登録)。スマホでも横に送らずに選べるように折り返す */
+.pick-table { table-layout: fixed; width: 100%; }
+.pick-table th, .pick-table td { white-space: normal; overflow-wrap: anywhere; }
+.pick-table select { width: 100%; min-width: 0; margin: 0; }
+/* 馬体重: 手入力の欄と記録 */
+.filters.compact.weight-form { margin-top: .5rem; justify-content: start; }
+.weight-list { margin-bottom: 1.5rem; }
+/* 馬体重のグラフの切り替えと、ステータスの年表 */
+.chart-controls { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-bottom: .5rem; }
+.chart-controls span { display: inline-flex; gap: 1rem; }
+.chart-controls label { margin: 0; }
+.chart-note { font-size: .85rem; }
+.compare-table td { white-space: nowrap; }
+.status-timeline { list-style: none; margin: 0 0 1rem; padding: 0 0 0 1rem; border-left: 2px solid var(--pico-muted-border-color); }
+.status-timeline li { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding: .4rem 0; }
+.status-timeline .row-actions { margin-left: auto; align-items: center; }
+.status-timeline form { margin: 0; }
+.status-timeline button { width: auto; margin: 0; padding: .15rem .6rem; font-size: .85rem; }
+.status-add { margin-bottom: 1.5rem; }
+.st-date { font-variant-numeric: tabular-nums; }
+.race-trend td { white-space: nowrap; }
+/* 愛馬の歩み: 縦の線に印を並べる。色は種別(予定=青・確定と結果=緑・放牧=茶・帰厩と入厩=青緑・次走想定=金の点線)。これからのものは輪だけにする */
+.timeline { list-style: none; margin: 0 0 1rem; padding: 0; position: relative; }
+.timeline::before { content: ""; position: absolute; left: .55rem; top: .8rem; bottom: .8rem; width: 2px; background: var(--line); }
+.timeline li { list-style: none; position: relative; margin: 0 0 .75rem; padding-left: 2rem; }
+.tl-item { --tone: var(--pico-muted-color); }
+.tl-plan { --tone: var(--status-racing); }
+.tl-fixed, .tl-result { --tone: var(--status-prep); }
+.tl-away { --tone: var(--move-away); }
+.tl-home { --tone: var(--move-home); }
+.tl-next { --tone: var(--gold); }
+.tl-item::before { content: ""; position: absolute; left: 0; top: .95rem; width: 1.2rem; height: 1.2rem; box-sizing: border-box; border-radius: 50%;
+  background: var(--tone); border: 4px solid var(--pico-background-color); }
+.tl-future::before { background: var(--pico-background-color); border: 2px solid var(--tone); width: .9rem; height: .9rem; left: .15rem; top: 1.1rem; }
+.tl-card { padding: .7rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.tl-future .tl-card { border-style: dashed; }
+.tl-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.tl-head time { font-size: var(--fs-sm); color: var(--pico-muted-color); font-variant-numeric: tabular-nums; }
+.badge.tl-badge { color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); font-weight: 700; }
+.tl-title { margin: .35rem 0 0; font-weight: 700; }
+.tl-line { margin: .1rem 0 0; font-size: var(--fs-sm); }
+.tl-photos { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .5rem; }
+.tl-photos img { display: block; width: 5.5rem; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-sm); background: var(--navy-deep); }
+.tl-more { padding: .3rem .5rem; font-size: var(--fs-sm); }
+.tl-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin-top: .35rem; font-size: var(--fs-xs); }
+.tl-foot .inline-form { margin: 0; }
+.tl-foot a.quiet:not(:hover, :focus-visible) { color: var(--pico-muted-color); text-decoration-color: var(--line); }
+.tl-today span { font-size: var(--fs-sm); font-weight: 700; color: var(--gold); }
+.tl-today::before { content: ""; position: absolute; left: .2rem; top: .75rem; width: .85rem; height: 2px; background: var(--gold); }
+/* AI用のページ */
+.ai-actions { margin: .5rem 0; align-items: center; }
+.ai-memo { white-space: nowrap; }
+.ai-text { font-family: var(--pico-font-family-monospace); font-size: .85rem; line-height: 1.5; white-space: pre-wrap; }
+.weight-list td, .weight-list th { white-space: nowrap; }
+.weight-list .row-warn td { background: transparent; }
+.weight-list .weight-flag td { white-space: normal; }
+.weight-flag form { display: inline-block; margin: 0 0 0 .75rem; }
+.weight-flag button { width: auto; margin: 0; padding: .15rem .6rem; font-size: .85rem; }
+.grid-form > div { margin-bottom: .6rem; }
+ul.plain { list-style: none; padding: 0; margin: 0; }
+ul.plain li { list-style: none; padding: .5rem 0; }
+pre.raw { white-space: pre-wrap; font-size: .75rem; max-height: 20rem; overflow: auto; }
+
+/* アプリの端末: QRコードは白い台紙に載せる(暗い地のままだと読めない) */
+.qr-box { width: min(100%, 300px); margin-bottom: 1rem; background: #fff; border-radius: 8px; overflow: hidden; }
+.qr-box svg { display: block; width: 100%; height: auto; }
+
+/* ===== 7. 狭い画面(767px以下) ===== */
+@media (max-width: 767px) {
+  .batch-head .field { flex: 1 1 8rem; }
+  .batch-main { grid-template-columns: minmax(0, 1fr) 6.5rem; }
+  .batch-main .field.check { grid-column: 1 / -1; padding: 0; }
+  .hc-sub { flex-wrap: wrap; }
+  table.horses td.name { white-space: normal; }
+  h1 { font-size: 1.45rem; }
+  .tabs-inline a { padding: .4rem .75rem; }
+  .card, .att-body { padding-left: 1rem; padding-right: 1rem; }
+  details.attention > summary { padding-left: 1rem; }
+  .att-list > .event-line { grid-template-columns: minmax(0, 1fr); }
+  .att-actions { justify-content: flex-start; max-width: none; }
+  .subnav { gap: .1rem; }
+  .subnav a { padding: .25rem .65rem; font-size: var(--fs-sm); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 .75rem; }
+  .stats article { padding: .8rem .9rem; margin-bottom: .75rem; }
+  .stats strong { font-size: 1.35rem; }
+  .check-pill { width: 100%; }
+  .check-pill form { margin-left: auto; }
+  .filters.compact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; justify-content: stretch; gap: .5rem; }
+  .split, .split:not(:has(.report-photos)) { grid-template-columns: minmax(0, 1fr); }
+  .detail-top { grid-template-columns: minmax(0, 1fr); }
+  /* ライトボックス: スマホは左右のスワイプで送るので、矢印ボタンは出さず写真を大きく */
+  .lb-stage { padding: 3.5rem .5rem .5rem; }
+  .lb-btn { display: none; }
+  table.info th { width: 6.5rem; }
+  .fc-club { margin-left: 0; }
+  /* 馬の一覧: 表を1頭1カードにする */
+  table.horses, table.horses tbody { display: block; }
+  table.horses thead { display: none; }
+  table.horses tbody tr:not(.empty) > td:first-child { box-shadow: none; }
+  table.horses tr { display: block; border: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--st, var(--line)) 60%, var(--line)); border-radius: var(--radius); padding: .6rem .85rem; margin-bottom: .75rem; background: var(--surface); }
+  table.horses td { display: block; border: 0; padding: .12rem 0; background: transparent; }
+  /* カードでは横幅いっぱいまで使い、はみ出す時だけ行の末尾を省略する */
+  table.horses td[data-label="クラブ"], table.horses td[data-label="在厩地"] { max-width: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.horses td[data-label]::before { content: attr(data-label); display: inline-block; min-width: 5em; color: var(--pico-muted-color); font-size: .8rem; }
+  table.horses td.name::before, table.horses tr.empty td::before { display: none; }
+  table.horses td.name { font-size: 1.1rem; padding-bottom: .25rem; }
+  table.horses td.actions { padding-top: .5rem; }
+  table.horses .row-actions { flex-wrap: wrap; }
+  table.horses .loc { display: inline; max-width: none; }
+  .filters.compact.weight-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .weight-form button { grid-column: 1 / -1; }
+  /* 表は横にスクロールさせ、列を1文字ずつ折り返さない */
+  .table-wrap table:not(.horses) th, .table-wrap table:not(.horses) td { white-space: nowrap; }
+  table.horses .club-label { display: inline; max-width: none; }
+  /* メールの一覧: 1通を1ブロックに(日時の下にクラブ、その下に件名) */
+  table.mails thead { display: none; }
+  table.mails, table.mails tbody, table.mails tr, table.mails td { display: block; }
+  table.mails tr { padding: .6rem .9rem; border-bottom: 1px solid var(--line); }
+  table.mails td { border: 0; padding: 0; background: transparent; }
+  table.mails .when { font-size: var(--fs-sm); color: var(--pico-muted-color); }
+  table.mails .subject { margin-top: .15rem; }
+  .table-wrap.panel { border: 0; background: none; }
+}

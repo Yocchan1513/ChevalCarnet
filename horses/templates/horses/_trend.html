@@ -1,0 +1,148 @@
+{# 馬の詳細「推移」タブ: 馬体重のグラフと記録、ステータスの移り変わり、調教時計、レースの一覧 #}{% load static %}
+<div class="page-head">
+  <h2>馬体重</h2>
+  <div class="row-actions">
+    <a href="{% url 'weight_compare' %}" role="button" class="secondary outline">馬体重の比べ</a>
+    <a href="{% url 'horse_export' 'weights' %}?horse={{ object.pk }}" role="button" class="secondary outline" hx-boost="false">馬体重のCSV</a>
+    <a href="{% url 'horse_export' 'races' %}?horse={{ object.pk }}" role="button" class="secondary outline" hx-boost="false">レースのCSV</a>
+  </div>
+</div>
+{% if weights %}
+<div class="chart-controls">
+  <span role="radiogroup" aria-label="横軸">
+    <label><input type="radio" name="trend-axis" value="date" checked>日付</label>
+    <label><input type="radio" name="trend-axis" value="age"{% if not has_age %} disabled{% endif %}>月齢</label>
+  </span>
+  <label><input type="checkbox" id="trend-smooth">ならした線</label>
+</div>
+<div class="chart-box"><canvas id="trend-chart" role="img" aria-label="馬体重の推移" data-lib="{% static 'core/vendor/chart.umd.min.js' %}"></canvas></div>
+{{ chart|json_script:"trend-data" }}
+<p class="muted chart-note">ならした線は直近3回の平均です。ならした線と増え方には、レースの当日の体重と、確認していない {% icon "triangle-alert" "warn" %} の値を入れません。{% if not has_age %}生年が未登録なので、月齢では表示できません。{% elif age_is_assumed %}生年月日が未登録なので、月齢は4月1日生まれとして数えています。{% endif %}</p>
+{% else %}
+<p class="muted">馬体重の記録はありません。近況の「馬体重」の欄か、レースの「当日の馬体重」に入れると、ここに出ます。</p>
+{% endif %}
+<form method="post" action="{% url 'weight_add' object.pk %}" class="filters compact weight-form" hx-boost="false">
+  {% csrf_token %}
+  <label>日付{{ weight_form.date }}</label>
+  <label>馬体重(kg){{ weight_form.kg }}</label>
+  <button type="submit">{% icon "plus" %}手入力で足す</button>
+</form>
+{% if weights %}
+<details class="weight-list"{% if flagged_count %} open{% endif %}>
+  <summary>馬体重の記録({{ weights|length }}件){% if flagged_count %} <span class="stale">{% icon "triangle-alert" "warn" %} {{ flagged_count }}件</span>{% endif %}</summary>
+  <div class="table-wrap"><table>
+    <thead><tr><th>日付</th><th class="num">馬体重</th><th>増え方</th><th>出どころ</th><th></th></tr></thead>
+    <tbody>
+    {% for w in weights_desc %}
+    <tr{% if w.flags %} class="row-warn"{% endif %}><td>{{ w.date|date:"Y/m/d" }}</td><td class="num">{{ w.kg }}kg</td><td>{{ w.monthly_text|default:"-" }}</td><td>{{ w.get_source_display }}</td>
+      <td class="row-actions">
+        {% if w.report_id %}<a href="{% url 'report_update' w.report_id %}">近況を編集</a>
+        {% elif w.race_id %}<a href="{% url 'race_update' w.race_id %}">レースを編集</a>
+        {% else %}<form method="post" action="{% url 'weight_delete' w.pk %}" data-confirm="削除しますか?" hx-boost="false">{% csrf_token %}
+          <button type="submit" class="secondary outline">削除</button></form>{% endif %}
+      </td></tr>
+    {% if w.flags %}<tr class="row-warn weight-flag"><td colspan="5">
+      <span class="stale">{% icon "triangle-alert" "warn" %} {{ w.flags|join:"、" }}</span>
+      <form method="post" action="{% url 'weight_confirm' w.pk %}" hx-boost="false">{% csrf_token %}
+        <button type="submit" class="secondary outline">確認した</button></form>
+    </td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table></div>
+</details>
+{% endif %}
+
+<h2>ステータスの移り変わり</h2>
+{% if status_changes %}
+<ol class="status-timeline">
+  {% for c in status_changes %}
+  <li>
+    <span class="st-date">{{ c.date|date:"Y/m/d" }}</span>
+    <span class="st-change">{{ c.from_status|default:"(不明)" }} → <strong>{{ c.to_status }}</strong>{% if c.months is not None %} <small class="muted">{{ c.months|floatformat:0 }}か月</small>{% endif %}{% if c.reason %} <small class="muted">{{ c.reason }}</small>{% endif %}</span>
+    <span class="row-actions">
+      {% if c.report_id %}<a href="{% url 'report_update' c.report_id %}">元の近況</a>{% endif %}
+      <a href="{% url 'status_change_update' c.pk %}">編集</a>
+      <form method="post" action="{% url 'status_change_delete' c.pk %}" data-confirm="削除しますか?" hx-boost="false">{% csrf_token %}
+        <button type="submit" class="secondary outline">削除</button></form>
+    </span>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}<p class="muted">まだ記録はありません。ステータスを変えると、ここに残ります。</p>{% endif %}
+<details class="status-add">
+  <summary>過去の分を足す</summary>
+  <form method="post" action="{% url 'status_change_add' object.pk %}" hx-boost="false">{% csrf_token %}
+    {% for field in status_form %}{% include "core/_field.html" %}{% endfor %}
+    <button type="submit">足す</button>
+    <small class="muted">ここで足しても、馬の今のステータスは変わりません。</small>
+  </form>
+</details>
+
+<div class="page-head" id="training">
+  <h2>調教時計</h2>
+  <a href="{% url 'horse_export' 'training' %}?horse={{ object.pk }}" role="button" class="secondary outline" hx-boost="false">調教時計のCSV</a>
+</div>
+{% if training %}
+<div class="chart-controls">
+  <span role="radiogroup" aria-label="グラフの値">
+    <label><input type="radio" name="training-metric" value="last1f" checked>ラスト1F</label>
+    <label><input type="radio" name="training-metric" value="total">全体時計</label>
+  </span>
+  <label><input type="checkbox" id="training-light">乗り込みも出す</label>
+</div>
+<div class="chart-box"><canvas id="training-chart" role="img" aria-label="調教時計の推移" data-lib="{% static 'core/vendor/chart.umd.min.js' %}"></canvas></div>
+{{ training_chart|json_script:"training-data" }}
+<p class="muted chart-note">コースごとの線です(坂路とウッドなどは比べられないため)。全体時計は、同じハロン数どうしで線を分けます。塗りの印は追い切り、白抜きは乗り込みです。
+  確認していない {% icon "triangle-alert" "warn" %} の時計はグラフに入れません。</p>
+<div class="table-wrap"><table class="training-list">
+  <thead><tr><th>日付</th><th>コース</th><th>時計</th><th class="num">ラスト1F</th><th>騎乗・強さ</th><th>併せ</th><th></th></tr></thead>
+  <tbody>
+  {% for t in training_desc %}
+  <tr{% if t.flags %} class="row-warn"{% endif %}>
+    <td>{{ t.date|date:"Y/m/d" }}</td>
+    <td>{{ t.course }}{% if not t.workout %} <small class="muted">乗り込み</small>{% endif %}
+      <form method="post" action="{% url 'training_workout' t.pk %}" class="kind-toggle" hx-boost="false">{% csrf_token %}
+        <button type="submit" class="secondary outline" title="区分(追い切り/乗り込み)を切り替える">{% if t.workout %}乗り込みにする{% else %}追い切りにする{% endif %}</button>
+        {% if t.workout_manual and t.report_id %}<small class="muted">区分は手で変更</small>{% endif %}</form></td>
+    <td>{{ t.splits }}{% for f in t.flags %}<br><small>{% icon "triangle-alert" "warn" %}{{ f }}</small>{% endfor %}</td>
+    <td class="num">{{ t.last_1f|floatformat:1 }}</td><td>{{ t.rider|default:"-" }}{% if t.strength %}<br><small>{{ t.strength }}</small>{% endif %}</td>
+    <td><small>{{ t.partner|default:"-" }}</small></td>
+    <td class="row-actions">
+      {% if t.flags %}<form method="post" action="{% url 'training_confirm' t.pk %}" hx-boost="false">{% csrf_token %}
+        <button type="submit" class="secondary outline">確認した</button></form>{% endif %}
+      {% if t.report_id %}<a href="{% url 'report_update' t.report_id %}">元の近況</a>{% else %}<a href="{% url 'training_update' t.pk %}">編集</a>{% endif %}
+      <form method="post" action="{% url 'training_delete' t.pk %}" data-confirm="削除しますか?" hx-boost="false">{% csrf_token %}
+        <button type="submit" class="secondary outline">削除</button></form>
+    </td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="muted">近況から入った時計は、元の近況を直す・消すと一緒に変わります(直す時は元の近況から)。
+  区分(追い切り/乗り込み)は「乗り込みにする」「追い切りにする」で切り替えられ、手で決めた区分は近況を読み直しても変わりません。</p>
+{% else %}
+<p class="muted">調教時計の記録はありません。近況に「52.8-38.4-25.1-12.6」の形の時計があれば、ここに入ります。</p>
+{% endif %}
+<details class="status-add">
+  <summary>手入力で足す</summary>
+  <form method="post" action="{% url 'training_add' object.pk %}" hx-boost="false">{% csrf_token %}
+    {% for field in training_form %}{% include "core/_field.html" %}{% endfor %}
+    <button type="submit">足す</button>
+  </form>
+</details>
+
+<h2>レース</h2>
+{% if race_rows %}
+<div class="table-wrap"><table class="race-trend">
+  <thead><tr><th>日付</th><th>レース名</th><th>距離</th><th>馬場</th><th class="num">着順</th><th class="num">タイム</th><th class="num">上がり3F</th><th class="num">馬体重</th></tr></thead>
+  <tbody>
+  {% for r in race_rows %}
+  <tr><td>{{ r.date|date:"Y/m/d" }}</td>
+    <td><a href="{% url 'race_update' r.pk %}">{{ r.race_name|default:"(名前なし)" }}</a>{% if r.venue %} <small class="muted">{{ r.venue }}</small>{% endif %}</td>
+    <td>{{ r.course_display|default:"-" }}</td><td>{{ r.going|default:"-" }}</td>
+    <td class="num">{{ r.result_label }}</td><td class="num">{{ r.time_display|default:"-" }}</td>
+    <td class="num">{{ r.last_3f|default_if_none:"-" }}</td>
+    <td class="num">{% if r.weight_kg %}{{ r.weight_kg }}kg{% if r.weight_change is not None %} <small class="muted">({% if r.weight_change > 0 %}+{% endif %}{{ r.weight_change }})</small>{% endif %}{% else %}-{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">レースの結果はまだありません。「出走予定・結果」から登録できます。</p>{% endif %}

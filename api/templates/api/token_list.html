@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block title %}API トークン | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>API トークン</h1>
+<p class="muted">Claude(MCP サーバー)などから、家の中(LAN)でアプリの中身を読むためのトークンです。
+  請求書・出資額・愛馬番号・自分用メモは出しません。手順は docs/mcp.md。
+  トークンごとに使える入口を1つ選びます。「口座振替の知らせを送るだけ」のトークンは知らせを送れるだけで、何も読めません(外部のアシスタント用)。</p>
+{% if issued %}
+<article class="notice token-issued" role="status">
+  <p><strong>トークンを発行しました。この画面を離れると二度と表示できません。</strong>MCP サーバーの設定にコピーしてください。</p>
+  <textarea id="issued-token" rows="2" readonly aria-label="発行したトークン">{{ issued }}</textarea>
+  <div class="row-actions"><button type="button" data-copy-target="issued-token" data-copy-status="issued-status">コピー</button><span id="issued-status" class="muted" role="status"></span></div>
+</article>
+{% endif %}
+<form method="post" class="page-form" hx-boost="false">
+  {% csrf_token %}
+  {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+  <button type="submit">{% icon "plus" %}発行する</button>
+</form>
+<h2>発行したトークン</h2>
+{% if tokens %}
+<div class="table-wrap"><table>
+  <thead><tr><th>名前</th><th>先頭</th><th>範囲</th><th>発行</th><th>最後に使われた日時</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tokens %}
+  <tr><td>{{ t.name }}</td><td><code>{{ t.hint }}…</code></td><td>{% if t.scope_list|length > 1 %}<strong>{{ t.scope_labels }}</strong>{% else %}{{ t.scope_labels }}{% endif %}</td><td>{{ t.created_at|date:"Y/m/d H:i" }}</td>
+    <td>{% if t.last_used_at %}{{ t.last_used_at|date:"Y/m/d H:i" }}{% else %}<span class="muted">まだ使われていません</span>{% endif %}</td>
+    <td>{% if t.active %}<form method="post" action="{% url 'api_token_revoke' t.pk %}" data-confirm="取り消しますか?取り消すと、このトークンを使っている MCP サーバーは読めなくなります。" hx-boost="false">{% csrf_token %}
+      <button type="submit" class="danger">取り消す</button></form>
+      {% else %}<span class="muted">{{ t.revoked_at|date:"Y/m/d H:i" }} に取り消し</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty-state">{% include "core/_empty_art.html" %}<p>まだトークンはありません。</p></div>{% endif %}
+{% endblock %}

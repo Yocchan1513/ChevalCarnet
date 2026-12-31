@@ -1,0 +1,55 @@
+{% extends "core/base.html" %}
+{% block title %}近況をまとめて登録 | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head"><h1>近況をまとめて登録</h1><a href="{% url 'report_create' %}">1頭だけ登録する</a></div>
+{% if clubs|length > 1 %}
+<nav class="tabs-inline" aria-label="クラブ">{% for c in clubs %}<a href="?club={{ c.pk }}" {% if c == club %}aria-current="page"{% endif %}>{% include "horses/_club.html" with club=c %}</a>{% endfor %}</nav>
+{% endif %}
+{% if batch.rows %}
+{% if batch.error %}<p class="notice error" role="alert">{{ batch.error }}{% if had_files %} 写真は、もう一度選んでください。{% endif %}</p>{% endif %}
+<form method="post" action="?club={{ club.pk }}" enctype="multipart/form-data" hx-boost="false" class="batch-form" data-batch data-weight-guess="{% url 'report_weight_guess' %}">
+  {% csrf_token %}
+  <div class="card batch-head">
+    {% include "core/_field.html" with field=batch.head.date %}{% include "core/_field.html" with field=batch.head.kind %}
+    {% if club.login_url %}<a href="{{ club.login_url }}" target="_blank" rel="noopener" class="ext">会員ページ{% icon "external-link" "end" %}</a>{% endif %}
+    <p class="muted">本文を貼った馬だけを登録します(確認済みになります)。空の馬は何も変わりません。</p>
+  </div>
+  {% for row in batch.rows %}
+  <section class="card batch-row" data-report data-horse="{{ row.horse.pk }}" aria-label="{{ row.horse.name }}">
+    <input type="hidden" name="horse" value="{{ row.horse.pk }}">
+    <div class="batch-title">
+      <h2>{{ row.horse.name }}</h2>
+      <small class="muted">前回 {% if row.last %}{{ row.last.date|date:"Y/m/d" }} {{ row.last.kind }}{% else %}なし{% endif %}</small>
+      {% if row.horse.report_url %}<a href="{{ row.horse.report_url }}" target="_blank" rel="noopener" class="ext">近況ページ{% icon "external-link" "end" %}</a>{% endif %}
+      {{ row.nochange.errors }}<label class="batch-same">{{ row.nochange }}{{ row.nochange.label }}</label>
+    </div>
+    {{ row.non_field_errors }}{{ row.body.errors }}
+    <label class="sr-only" for="{{ row.body.id_for_label }}">{{ row.horse.name }}の本文</label>{{ row.body }}
+    <ul class="batch-notes" role="status">{% for n in row.notes %}<li>{{ n.text }}</li>{% endfor %}</ul>
+    <div class="batch-fields batch-main">
+      {% include "core/_field.html" with field=row.location %}
+      {% include "core/_field.html" with field=row.weight_kg %}
+      {% include "core/_field.html" with field=row.update_location %}
+    </div>
+    <p class="muted weight-hint" role="status"></p>
+    <details{% if row.open_details %} open{% endif %}><summary>日付・種類・メモ・ステータス・写真</summary>
+      <div class="batch-fields">
+        {% include "core/_field.html" with field=row.date %}{% include "core/_field.html" with field=row.kind %}
+        {% include "core/_field.html" with field=row.new_status %}
+      </div>
+      {% include "core/_field.html" with field=row.note %}
+      {% include "core/_field.html" with field=row.photos %}
+      <div class="batch-fields">
+        {% include "core/_field.html" with field=row.photo_taken_on %}{% include "core/_field.html" with field=row.photo_taken_at %}
+        {% include "core/_field.html" with field=row.photo_source %}{% include "core/_field.html" with field=row.photo_caption %}
+      </div>
+    </details>
+  </section>
+  {% endfor %}
+  {% if batch.needs_confirm %}<p class="notice"><label class="batch-same"><input type="checkbox" name="confirm" value="1">確かめたので、このまま保存する</label></p>{% endif %}
+  <div class="form-actions"><button type="submit">まとめて保存</button> <span class="muted" id="batch-count" role="status"></span></div>
+</form>
+{% else %}
+<div class="card empty-state">{% include "core/_empty_art.html" %}<p>現役の馬がいません。<a href="{% url 'horse_create' %}">馬を登録する</a></p></div>
+{% endif %}
+{% endblock %}

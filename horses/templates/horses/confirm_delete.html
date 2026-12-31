@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}削除の確認 | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>削除の確認</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% else %}
+<p>「{{ object }}」を削除します。元に戻せません。{{ warning }}</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit" class="contrast">削除する</button>
+</form>
+{% endif %}
+<p><a href="/" data-back>戻る</a></p>
+{% endblock %}

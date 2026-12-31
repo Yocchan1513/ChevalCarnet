@@ -1,0 +1,1 @@
+{% if photo.taken_on or photo.taken_at or photo.caption %}<span class="cap-line">{% if photo.taken_on %}{{ photo.taken_on|date:"Y/m/d" }}{% endif %}{% if photo.taken_at %} {{ photo.taken_at }}{% endif %}{% if photo.caption %} {{ photo.caption }}{% endif %}</span>{% endif %}<span class="cap-line">出典: {{ photo.get_source_display }}</span>

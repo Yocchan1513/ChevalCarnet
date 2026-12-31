@@ -1,0 +1,131 @@
+{% extends "core/base.html" %}
+{% load static money %}
+{% block title %}{{ object.name }} | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ object.name }}{% if not object.is_active %} <small class="muted">(非表示)</small>{% endif %}</h1>
+  <div class="row-actions">
+    <a href="{% url 'report_create' %}?horse={{ object.pk }}" role="button">{% icon "plus" %}近況を登録</a>
+    <a href="{% url 'photo_add' %}?horse={{ object.pk }}" role="button" class="outline">{% icon "image-plus" %}写真を追加</a>
+    <a href="{% url 'horse_update' object.pk %}" role="button" class="secondary outline">{% icon "pencil" %}編集</a>
+    <a href="{% url 'horse_ai' object.pk %}" role="button" class="secondary outline">AI用</a>
+  </div>
+</div>
+
+<p class="badges">
+  {% if object.sex %}<span class="badge sex-{% if object.sex == '牡' %}m{% elif object.sex == '牝' %}f{% else %}g{% endif %}">{{ object.sex }}</span>{% endif %}
+  {% if age is not None %}<span class="badge plain">{{ age }}歳</span>{% endif %}
+  {% if object.coat %}<span class="badge plain">{{ object.coat }}</span>{% endif %}
+  {% if object.stable %}<span class="badge stable">{{ object.stable_label }}{% if object.stable_planned %}<em>予定</em>{% endif %}</span>{% endif %}
+  {% include "horses/_status_badge.html" with horse=object %}
+  {% if object.race_class %}<span class="badge plain">{{ object.race_class }}</span>{% endif %}
+</p>
+{% if outlook %}
+<p class="event-line">{% include "horses/_event_when.html" with event=outlook days=outlook_days %} {{ outlook.title }}
+  <a href="{% url 'event_update' outlook.pk %}">編集</a>{% if outlook_more %} <a href="{% url 'event_list' %}">ほか{{ outlook_more }}件</a>{% endif %}</p>
+{% endif %}
+
+{% if tab != "timeline" %}{# 「歩み」は縦に長いので、写真と情報の表は出さず、馬名とバッジのすぐ下から始める #}
+<div class="detail-top">
+  <figure class="gallery" id="gallery">
+    {% if gallery %}
+    {% with first=gallery.0 %}
+    <a href="{{ first.large_url }}" target="_blank" rel="noopener" id="gallery-link" hx-boost="false"
+       data-lightbox="horse-{{ object.pk }}" data-index="0" aria-label="写真を拡大する">
+      {# 表示用の小・大から、画面の幅と解像度に合う方をブラウザが選ぶ #}
+      <img id="gallery-main" src="{{ first.large_url }}" srcset="{{ first.small_url }} 400w, {{ first.large_url }} 2048w"
+           sizes="(min-width: 768px) 20rem, 100vw" alt="{{ object.name }}の写真" {% include "horses/_photo_size.html" with photo=first %}>
+    </a>
+    <figcaption id="gallery-caption">{% include "horses/_photo_caption.html" with photo=first %}</figcaption>
+    {% endwith %}
+    {% if gallery|length > 1 %}
+    <div class="thumbs">
+      {% for p in gallery %}
+      <a href="{{ p.large_url }}" class="thumb" aria-label="写真 {{ forloop.counter }} を表示" hx-boost="false" data-index="{{ forloop.counter0 }}"
+         data-srcset="{{ p.small_url }} 400w, {{ p.large_url }} 2048w" data-width="{{ p.width|default:'' }}" data-height="{{ p.height|default:'' }}"
+         {% include "horses/_lb_attrs.html" with photo=p %} {% if forloop.first %}aria-current="true"{% endif %}>
+        <img src="{{ p.small_url }}" alt="" loading="lazy">
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="no-photo">写真はまだありません<br><a href="{% url 'photo_add' %}?horse={{ object.pk }}">写真を追加</a></div>
+    {% endif %}
+  </figure>
+  {% if photos %}{# ライトボックスで前後に送る写真の一覧(この馬の写真すべて。表示はしない) #}
+  <div hidden>{% for p in photos %}<a href="{{ p.large_url }}" hx-boost="false" data-lightbox="horse-{{ object.pk }}" data-lb-item {% include "horses/_lb_attrs.html" with photo=p %}></a>{% endfor %}</div>
+  {% endif %}
+
+  <table class="info">
+    <tbody>
+    {% for label, value, kind in info_rows %}
+      <tr><th>{{ label }}</th>
+      {% if kind == "cross" %}<td><span class="cross-items">{% for item in value %}<span>{{ item }}</span>{% endfor %}</span></td>
+      {% elif kind == "club" %}<td>{% include "horses/_club.html" with club=object.club %}{% if value %}({{ value }}){% endif %}</td>
+      {% else %}<td>{{ value }}</td>{% endif %}</tr>
+    {% endfor %}
+    <tr><th>最終確認</th>{% if days is None %}<td class="muted">未確認</td>{% elif days >= stale_days %}<td class="stale">{{ object.last_checked_at|date:"Y/m/d" }}({{ days }}日前) {% icon "triangle-alert" "warn" %}</td>{% else %}<td>{{ object.last_checked_at|date:"Y/m/d" }}({{ days }}日前)</td>{% endif %}</tr>
+    {% if object.report_url %}<tr><th>近況ページ</th><td><a href="{{ object.report_url }}" target="_blank" rel="noopener">開く{% icon "external-link" "end" %}</a></td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<nav class="tabs-inline detail-tabs" aria-label="詳細の切り替え">
+  <a href="?tab=reports" {% if tab == "reports" %}aria-current="page"{% endif %}>近況</a>
+  <a href="?tab=timeline" {% if tab == "timeline" %}aria-current="page"{% endif %}>歩み</a>
+  <a href="?tab=photos" {% if tab == "photos" %}aria-current="page"{% endif %}>写真({{ photos|length }})</a>
+  <a href="?tab=races" {% if tab == "races" %}aria-current="page"{% endif %}>出走予定・結果</a>
+  <a href="?tab=trend" {% if tab == "trend" %}aria-current="page"{% endif %}>推移</a>
+  <a href="?tab=memo" {% if tab == "memo" %}aria-current="page"{% endif %}>メモ</a>
+</nav>
+
+{% if tab == "reports" %}
+<form method="get" class="filters compact" hx-boost="false">
+  <input type="hidden" name="tab" value="reports">
+  <label>年
+    <select name="year"><option value="">すべて</option>
+    {% for y in years %}<option value="{{ y }}" {% if sel_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}年</option>{% endfor %}
+    </select></label>
+  <label>月
+    <select name="month"><option value="">すべて</option>
+    {% for m in months %}<option value="{{ m }}" {% if sel_month == m|stringformat:"s" %}selected{% endif %}>{{ m }}月</option>{% endfor %}
+    </select></label>
+  <button type="submit">{% icon "funnel" %}絞り込む</button>
+</form>
+{% include "horses/_reports.html" with reports=reports expanded=True %}
+{% elif tab == "timeline" %}
+{% include "horses/_timeline.html" %}
+{% elif tab == "photos" %}
+<div class="page-head"><h2>写真</h2><a href="{% url 'photo_add' %}?horse={{ object.pk }}" role="button">{% icon "image-plus" %}写真を追加</a></div>
+<div class="photo-grid">
+  {% for p in photos %}
+  <div class="photo-cell">
+    <a href="{{ p.large_url }}" target="_blank" rel="noopener" hx-boost="false" data-lightbox="horse-{{ object.pk }}" data-index="{{ forloop.counter0 }}">
+      <img src="{{ p.small_url }}" alt="{{ p.caption }}" loading="lazy"></a>
+    <span>{% if p.taken_on %}{{ p.taken_on|date:"Y/m/d" }}{% endif %} {{ p.get_source_display }}
+      <a href="{% url 'photo_edit' p.pk %}">{% icon "pencil" %}編集</a></span>
+  </div>
+  {% empty %}<p class="muted">写真はまだありません。</p>{% endfor %}
+</div>
+{% elif tab == "races" %}
+<div class="page-head">
+  <h2>出走予定・結果</h2>
+  <a href="{% url 'race_create' %}?horse={{ object.pk }}" role="button">{% icon "plus" %}登録</a>
+</div>
+<p>成績 <strong>{{ record.text }}</strong>({{ record.summary }}) <small class="muted">※地方含む</small></p>
+{% include "horses/_races.html" with title="予定" races=plans %}
+{% include "horses/_races.html" with title="結果" races=results %}
+{% elif tab == "trend" %}
+{% include "horses/_trend.html" %}
+{% else %}
+<h2>メモ</h2>
+{% if object.memo %}<p class="report-body">{{ object.memo }}</p>{% else %}<p class="muted">メモはありません。</p>{% endif %}
+<div class="row-actions">
+  <a href="{% url 'installments' object.pk %}" role="button" class="outline">出資金の予定表</a>
+  <a href="{% url 'horse_update' object.pk %}" role="button" class="secondary outline">メモを編集</a>
+</div>
+<p class="muted">{{ object.get_payment_mode_display|default:"払い方は未設定" }}{% if object.purchase_note %}({{ object.purchase_note }}){% endif %}</p>
+{% endif %}
+{% endblock %}

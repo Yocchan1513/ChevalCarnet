@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}ログインを止めています | ChevalCarnet{% endblock %}
+{% block content %}
+<article class="login">
+  <img class="login-art" src="{% static 'core/brand/app-logo.svg' %}" alt="ChevalCarnet" width="160" height="187">
+  <h1>ログインを止めています</h1>
+  <p>パスワードを{{ failure_limit }}回間違えたため、この端末からのログインを一時的に止めています。</p>
+  {% if cooloff_timedelta %}<p>{{ lock_minutes }}分ほどたってから、もう一度お試しください。</p>{% endif %}
+  <p class="muted">心当たりが無い場合は、サーバーで解除できます(手順は docs/deploy.md)。</p>
+</article>
+{% endblock %}

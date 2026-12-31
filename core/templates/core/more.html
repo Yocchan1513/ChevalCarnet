@@ -1,0 +1,71 @@
+{% extends "core/base.html" %}
+{% block title %}その他 | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>その他</h1>
+<article>
+  <ul class="plain">
+    <li><a href="{% url 'event_list' %}">予定・お知らせ(期限のカウントダウン、クラブの休業など)</a></li>
+    <li><a href="{% url 'club_list' %}">クラブ(確認日・通知・引落・メールの設定)</a></li>
+    <li><a href="{% url 'mail_list' %}">クラブから届いたメール</a></li>
+    <li><a href="{% url 'settings' %}">設定(Discord通知など)</a></li>
+    <li><a href="{% url 'password_change' %}">パスワードの変更</a></li>
+  </ul>
+</article>
+<article>
+  <header>アプリの端末</header>
+  <p>iOS・Android のアプリに、QRコードでログインします。ログインしている端末の一覧とログアウトもここから。</p>
+  <a href="{% url 'app_device_list' %}" role="button" class="secondary outline">アプリの端末を開く</a>
+</article>
+<article>
+  <header>API トークン</header>
+  <p>Claude(MCP サーバー)などから、家の中(LAN)でアプリの中身を読むためのトークンを発行・取り消しします。</p>
+  <a href="{% url 'api_token_list' %}" role="button" class="secondary outline">API トークンを開く</a>
+</article>
+{% if not demo_on %}
+<article>
+  <header>はじめに</header>
+  <p>使い始めの手順(クラブ・馬・近況・通知・バックアップ)を、ホームに出します。</p>
+  <form method="post" action="{% url 'guide_open' %}">{% csrf_token %}<div class="row-actions"><button type="submit" class="secondary outline">ホームに出す</button></div></form>
+</article>
+{% endif %}
+<article>
+  <header>バージョン</header>
+  <table class="info"><tbody>
+    <tr><th>バージョン</th><td>{{ app_version.version }}</td></tr>
+    <tr><th>コミット</th><td>{{ app_version.commit }}</td></tr>
+    <tr><th>イメージの作成</th><td>{{ app_version.built_at }}</td></tr>
+  </tbody></table>
+</article>
+<article>
+  <header>馬体重の比べ</header>
+  <p>自分の馬の馬体重を、月齢を横軸に重ねて見られます。</p>
+  <a href="{% url 'weight_compare' %}" role="button" class="secondary outline">馬体重の比べを開く</a>
+</article>
+<article>
+  <header>CSV から登録</header>
+  <p>Excel などで管理してきた馬・馬体重・請求書の明細・賞金を、まとめて登録します。登録の前に中身を確かめられ、あとから取り消せます。</p>
+  <a href="{% url 'import_start' %}" role="button" class="secondary outline">CSV から登録を開く</a>
+</article>
+<article>
+  <header>記録の CSV</header>
+  <p>全頭分を CSV で保存します。表計算などで解析できます。</p>
+  <div class="row-actions" hx-boost="false">
+    <a href="{% url 'horse_export' 'horses' %}" role="button" class="secondary outline">馬のCSV</a>
+    <a href="{% url 'horse_export' 'weights' %}" role="button" class="secondary outline">馬体重のCSV</a>
+    <a href="{% url 'horse_export' 'races' %}" role="button" class="secondary outline">レースのCSV</a>
+  </div>
+</article>
+<article>
+  <header>バックアップ</header>
+  <p>全データ(請求書の原本を含む)を1つのZIPで保存します。Discordの通知先URLは含まれません。</p>
+  <a href="{% url 'backup_export' %}" role="button" hx-boost="false">バックアップをダウンロード</a>
+  <hr>
+  <form method="post" action="{% url 'backup_import' %}" enctype="multipart/form-data" hx-boost="false">
+    {% csrf_token %}
+    <label>復元するZIP<input type="file" name="file" accept=".zip" required></label>
+    <label>確認のため「復元」と入力<input type="text" name="confirm" autocomplete="off"></label>
+    <p class="muted">今のデータはすべて置き換わります(復元の直前の状態は、サーバーの backups フォルダに自動で残ります)。</p>
+    <button type="submit" class="danger">復元する</button>
+  </form>
+</article>
+{% endblock %}

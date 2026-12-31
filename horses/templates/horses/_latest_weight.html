@@ -1,0 +1,2 @@
+{# いちばん新しい馬体重と、前回からの増減。確認していない ⚠ の値には増減を出さない(views._latest_weights) #}
+{% if w %}<strong>{{ w.kg }}kg</strong>{% if w.flags %} <span class="badge todo" title="{{ w.flags|join:'、' }}">要確認</span>{% elif w.change_text %} <span class="badge delta" title="前回 {{ w.since.date|date:'Y/m/d' }} {{ w.since.kg }}kg から">{{ w.change_text }}</span>{% endif %}{% else %}<span class="muted">-</span>{% endif %}

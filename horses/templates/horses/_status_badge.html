@@ -1,0 +1,1 @@
+{# ステータスのバッジ。枠線の形(性別バッジの塗りと区別する)。色は流れで分ける: デビューまで / 出走している / 休んでいる #}{% if horse.status %}<span class="badge status status-{{ horse.status_group }}">{{ horse.status }}</span>{% endif %}

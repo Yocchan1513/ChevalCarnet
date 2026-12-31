@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}支払いの見通し | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<h1>支払いの見通し</h1>
+<p class="notice">引落月ごとの、この先{{ f.months|length }}か月です。<strong>今わかっている分だけ</strong>で、賞金・分配金、これから出資する馬、料金の改定は入りません。</p>
+{% if f.no_upkeep %}
+<p class="notice">維持費の登録が無い馬(見込みに維持費が入りません): {% for h in f.no_upkeep %}{{ h.name }}{% if not forloop.last %}、{% endif %}{% endfor %}。
+  <a href="{% url 'fee_list' %}">定額費用</a>に登録すると入ります。</p>
+{% endif %}
+<div class="table-wrap">
+<table class="forecast">
+  <thead><tr><th>引落月</th><th class="num">合計</th><th class="num">出資金</th><th class="num">維持費など</th><th class="num">会費</th>{% if f.total_adjust %}<th class="num">差引・繰越</th>{% endif %}<th>元になったもの</th></tr></thead>
+  {% for m in f.months %}
+  <tbody>
+  <tr>
+    <th scope="row">{{ m.month|month }}</th>
+    <td class="num"><strong>{{ m.totals.total|yen }}</strong></td>
+    <td class="num">{{ m.totals.invest|yen }}</td><td class="num">{{ m.totals.upkeep|yen }}</td><td class="num">{{ m.totals.fees|yen }}</td>
+    {% if f.total_adjust %}<td class="num">{{ m.totals.adjust|yen }}</td>{% endif %}
+    <td>{% for p in m.parts %}<div>{{ p.club.label_short }}: {% if p.invoice %}<a href="{% url 'invoice_detail' p.invoice.pk %}">請求書({{ p.invoice.get_status_display }}{% if p.invoice.paid %}・引落済み{% endif %})</a>{% else %}見込み{% endif %}</div>{% empty %}<span class="muted">なし</span>{% endfor %}
+      {% if m.ending %}<small class="muted">出資金はこの月まで: {{ m.ending|join:"、" }}</small>{% endif %}</td>
+  </tr>
+  {% if m.parts %}
+  <tr class="forecast-lines"><td colspan="{% if f.total_adjust %}7{% else %}6{% endif %}">
+    <details><summary>{{ m.month|month }}の内訳</summary>
+      <table>
+        <thead><tr><th>馬</th><th>区分</th><th class="num">金額</th></tr></thead>
+        <tbody>
+        {% for p in m.parts %}
+        <tr><th colspan="3" scope="rowgroup">{{ p.club.name }} {{ p.billing_month|month }}分 {{ p.totals.total|yen }}</th></tr>
+        {% for l in p.lines %}<tr><td>{% if l.horse %}{{ l.horse.name }}{% else %}クラブ共通{% endif %}</td><td>{{ l.category }}</td><td class="num">{{ l.amount|yen }}</td></tr>{% endfor %}
+        {% if p.totals.adjust %}<tr><td colspan="2">分配金の差し引き・前回の繰越など</td><td class="num">{{ p.totals.adjust|yen }}</td></tr>{% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </details></td></tr>
+  {% endif %}
+  </tbody>
+  {% endfor %}
+  <tfoot><tr><th>合計</th><th class="num">{{ f.total.total|yen }}</th><th class="num">{{ f.total.invest|yen }}</th><th class="num">{{ f.total.upkeep|yen }}</th><th class="num">{{ f.total.fees|yen }}</th>{% if f.total_adjust %}<th class="num">{{ f.total.adjust|yen }}</th>{% endif %}<th></th></tr></tfoot>
+</table>
+</div>
+{% if f.later_count %}<p>この期間より先の出資金の残り: <strong>{{ f.later_count }}回・{{ f.later_total|yen }}</strong></p>{% endif %}
+<ul class="muted yearly-notes">
+  <li>請求書がある分は、その引落額を引落日の月に出します。無い分は「見込み」で、請求書の下書きと同じ計算(定額費用 + 出資金の予定表)です。</li>
+  <li>維持費が毎月変わるクラブの見込みは、直近の確定した請求書の額です。</li>
+</ul>
+{% endblock %}

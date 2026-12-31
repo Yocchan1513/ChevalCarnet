@@ -1,0 +1,24 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}定額費用 | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<div class="page-head"><h1>定額費用</h1><a href="{% url 'fee_create' %}" role="button">{% icon "plus" %}登録</a></div>
+<p class="muted">毎月の維持費・保険料・月会費です。請求書の下書きを作るときに使います(出資金は、馬の画面の「出資金の予定」で管理します)。</p>
+{% for c in clubs %}
+<article>
+  <header>{{ c.name }} <span class="muted">({{ c.get_maintenance_mode_display }})</span></header>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>対象</th><th>区分</th><th class="num">金額</th><th>期間</th><th></th></tr></thead>
+    <tbody>
+    {% for t in c.fee_templates.all %}
+    <tr><td>{{ t.horse.name|default:"クラブ共通" }}</td><td>{{ t.category }}</td><td class="num">{{ t.amount|yen }}</td>
+        <td>{{ t.valid_from|month }}〜{% if t.valid_to %}{{ t.valid_to|month }}{% endif %}</td><td><a href="{% url 'fee_update' t.pk %}">編集</a></td></tr>
+    {% empty %}<tr><td colspan="5">登録なし</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</article>
+{% empty %}<div class="empty-state">{% include "core/_empty_art.html" %}<p>クラブが登録されていません。</p></div>{% endfor %}
+{% endblock %}

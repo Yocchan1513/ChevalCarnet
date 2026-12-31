@@ -1,0 +1,12 @@
+{# 近況の写真。ライトボックスでは、同じ近況の写真だけを前後に送る #}
+{% if photos %}
+<div class="report-photos">
+  {% for p in photos %}
+  <figure>
+    <a href="{{ p.large_url }}" target="_blank" rel="noopener" hx-boost="false"
+       data-lightbox="report-{{ p.report_id }}" data-lb-item {% include "horses/_lb_attrs.html" with photo=p %}><img src="{{ p.small_url }}" alt="{{ p.caption }}" loading="lazy" {% include "horses/_photo_size.html" with photo=p %}></a>
+    <figcaption>{% include "horses/_photo_caption.html" with photo=p %}</figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% endif %}

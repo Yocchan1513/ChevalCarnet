@@ -1,0 +1,73 @@
+# 使い方は README.md。設定は .env に書く
+services:
+  web: &app
+    build:
+      context: .
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-}
+    restart: unless-stopped
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"     # root では動かさない。data/ の持ち主と合わせる
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    env_file: .env
+    environment: &app-env
+      DJANGO_ALLOWED_HOSTS: ${SITE_HOST:-localhost},localhost
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://${SITE_HOST:-localhost}
+      APP_BASE_URL: https://${SITE_HOST:-localhost}
+      TRUSTED_PROXY_COUNT: "1"                    # 手前の Caddy の1つ
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 3s
+
+  # 定期処理(通知、毎日のバックアップ、毎月の請求書の下書き、写真の縮小など)
+  scheduler:
+    <<: *app
+    command: python manage.py run_scheduler
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy   # データベースの準備が終わってから動かす
+
+  # HTTPS の入口。すでにリバースプロキシがある時は、.env の COMPOSE_PROFILES を空にすると動かない
+  caddy:
+    image: caddy:2-alpine
+    profiles: [caddy]
+    restart: unless-stopped
+    environment:
+      SITE_HOST: ${SITE_HOST:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - web
+
+  # Claude などから読む API(使う人だけ。.env の COMPOSE_PROFILES に api を足す。docs/mcp.md)
+  # 家の LAN の中だけで使う。Caddy は通らず、インターネットには絶対に出さない
+  api:
+    <<: *app
+    profiles: [api]
+    env_file: []                     # 秘密の値を丸ごとは渡さない
+    environment:
+      APP_ROLE: api
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?.env に DJANGO_SECRET_KEY がありません}
+      API_ALLOWED_HOSTS: localhost,${API_BIND:-127.0.0.1}
+      API_ALLOWED_NETWORKS: ${API_ALLOWED_NETWORKS:-}
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --timeout 60 --access-logfile -
+    ports:
+      - "${API_BIND:-127.0.0.1}:8765:8000"
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  caddy-data:

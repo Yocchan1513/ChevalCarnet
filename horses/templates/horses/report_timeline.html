@@ -1,0 +1,27 @@
+{% extends "core/base.html" %}
+{% block title %}近況 | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head"><h1>近況</h1><a href="{% url 'report_create' %}" role="button">{% icon "plus" %}近況を登録</a></div>
+<nav class="tabs-inline" aria-label="表示の切り替え">
+  <a href="{% url 'report_list' %}">馬ごと</a>
+  <a href="{% url 'report_list' %}?view=timeline" aria-current="page">時系列・検索</a>
+</nav>
+<form method="get" class="filters" hx-boost="false">
+  <input type="hidden" name="view" value="timeline">
+  <label>{{ form.horse.label }}{{ form.horse }}</label>
+  <label>{{ form.kind.label }}{{ form.kind }}</label>
+  <label>{{ form.date_from.label }}{{ form.date_from }}</label>
+  <label>{{ form.date_to.label }}{{ form.date_to }}</label>
+  <label>{{ form.q.label }}{{ form.q }}</label>
+  <label>{{ form.unchecked }} {{ form.unchecked.label }}</label>
+  <button type="submit">{% icon "funnel" %}絞り込む</button>
+</form>
+{% include "horses/_reports.html" with reports=page %}
+{% if page.has_other_pages %}
+<nav class="row-actions">
+  {% if page.has_previous %}<a href="?{{ querystring }}&page={{ page.previous_page_number }}" role="button" class="outline">← 新しい</a>{% endif %}
+  <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{{ querystring }}&page={{ page.next_page_number }}" role="button" class="outline">古い →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

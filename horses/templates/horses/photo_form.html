@@ -1,0 +1,15 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" enctype="multipart/form-data" hx-boost="false">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {{ form.horse.as_field_group }}
+  {{ form.photos.as_field_group }}
+  <p class="muted">複数枚を選べます。iPhoneのHEIC形式も使えます。位置情報(GPS)などは、取り込む時に取り除きます。</p>
+  {{ form.photo_taken_on.as_field_group }}{{ form.photo_taken_at.as_field_group }}
+  {{ form.photo_source.as_field_group }}{{ form.photo_caption.as_field_group }}
+  <button type="submit">登録</button>
+</form>
+{% endblock %}

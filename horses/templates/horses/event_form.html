@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if source %}
+<details class="notice" open>
+  <summary>元の近況: {{ source.horse.name }} {{ source.date|date:"Y/m/d (D)" }} {{ source.kind }}</summary>
+  <p class="report-body">{{ source.body }}</p>
+</details>
+{% endif %}
+{% if mail %}<p class="notice">元のメール: {{ mail.received_at|date:"Y/m/d H:i" }} {{ mail.subject|default:"(件名なし)" }}{% if not object %}<br>
+  {% if form.initial.memo %}本文をメモに写しました。いらない所を消し、日付と種類を直してから保存してください。{% else %}本文は残っていません(件名だけを入れました)。日付と種類を直してから保存してください。{% endif %}{% endif %}</p>{% endif %}
+<form method="post" class="page-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+  <button type="submit">保存</button>
+</form>
+{% if object %}<p><a href="{% url 'event_delete' object.pk %}">削除する</a></p>{% endif %}
+{% endblock %}

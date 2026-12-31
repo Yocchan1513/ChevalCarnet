@@ -1,0 +1,38 @@
+{% extends "core/base.html" %}
+{% block title %}アプリの端末 | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>アプリの端末</h1>
+<p class="muted">iOS・Android のアプリは、ここで出すQRコードを読んでログインします。端末ではパスワードを入れません。
+  {{ idle_days }}日の間使わなかった端末は、自動でログアウトします。</p>
+{% if qr %}
+<article id="app-login" class="notice" hx-get="{% url 'app_code_status' code.pk %}" hx-trigger="every 3s" hx-swap="outerHTML">
+  <p><strong>アプリの「QRコードを読む」で、このコードを読んでください。</strong>{{ minutes }}分の間に1回だけ使えます。
+    ログインの鍵なので、ほかの人に見せたり、画面を写して送ったりしないでください。</p>
+  <div class="qr-box">{{ qr|safe }}</div>
+  <details>
+    <summary>この端末のアプリでログインする(QRコードを読めない時)</summary>
+    <p class="muted">下の文字をコピーして、アプリの「コードを貼り付ける」に入れてください。</p>
+    <textarea id="login-payload" rows="3" readonly aria-label="ログイン用の文字">{{ payload }}</textarea>
+    <div class="row-actions"><button type="button" class="secondary" data-copy-target="login-payload" data-copy-status="login-payload-status">コピー</button><span id="login-payload-status" class="muted" role="status"></span></div>
+  </details>
+</article>
+{% endif %}
+<form method="post" hx-boost="false">
+  {% csrf_token %}
+  <button type="submit"{% if qr %} class="secondary outline"{% endif %}>{% if qr %}新しいQRコードを出す{% else %}{% icon "plus" %}QRコードを出す{% endif %}</button>
+</form>
+<h2>ログインしている端末</h2>
+{% if devices %}
+<div class="table-wrap"><table>
+  <thead><tr><th>名前</th><th>種類</th><th>アプリの版</th><th>ログイン</th><th>最後に使われた日時</th><th></th></tr></thead>
+  <tbody>
+  {% for d in devices %}
+  <tr><td>{{ d.name }}</td><td>{{ d.get_platform_display }}</td><td>{{ d.app_version|default:"" }}</td><td>{{ d.created_at|date:"Y/m/d H:i" }}</td>
+    <td>{{ d.last_used_at|date:"Y/m/d H:i" }}</td>
+    <td><form method="post" action="{% url 'app_device_revoke' d.pk %}" data-confirm="この端末をログアウトさせますか?" hx-boost="false">{% csrf_token %}
+      <button type="submit" class="danger">ログアウトさせる</button></form></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<div class="empty-state">{% include "core/_empty_art.html" %}<p>ログインしている端末はありません。</p></div>{% endif %}
+{% endblock %}

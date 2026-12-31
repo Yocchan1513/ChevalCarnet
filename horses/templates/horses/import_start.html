@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+{% block title %}CSV から登録 | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>CSV から登録</h1>
+{% if not has_club %}
+<p class="notice">先にクラブを登録してください。<a href="{% url 'club_create' %}">クラブを登録する</a></p>
+{% endif %}
+<article>
+  <header>表を入れる</header>
+  <form method="post" enctype="multipart/form-data" class="page-form" hx-boost="false">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+    <button type="submit">中身を確かめる</button>
+  </form>
+  <p class="muted">1行目は見出しにしてください。次の画面で中身を確かめるまで、何も登録しません。もう登録してあるものは、上書きせずに飛ばします。</p>
+  <p>見本: {% for k in kinds %}<a href="{% url 'import_sample' k.key %}" hx-boost="false">{{ k.label }}の CSV</a>{% if not forloop.last %}・{% endif %}{% endfor %}</p>
+</article>
+
+{% if history %}
+<h2>これまでの登録</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>日時</th><th>種類</th><th>元</th><th>結果</th><th>操作</th></tr></thead>
+  <tbody>
+  {% for h in history %}{% with b=h.batch %}
+  <tr><td>{{ b.done_at|default:b.created_at|date:"Y/m/d H:i" }}</td><td>{{ h.label }}</td><td>{{ b.source }}</td>
+    <td>{% if b.state == "draft" %}<span class="stale">確認中</span>(まだ登録していない){% else %}{{ h.count }}件{% if b.state == "undone" %}(取り消した){% endif %}{% if b.exists_count %}・もうある {{ b.exists_count }}{% endif %}{% if b.fix_count %}・直してほしい {{ b.fix_count }}{% endif %}{% endif %}</td>
+    <td><div class="row-actions">
+      {% if b.state == "draft" %}<a href="{% url 'import_review' b.pk %}">続ける</a>{% endif %}
+      {% if b.state == "done" and b.rows %}<a href="{% url 'import_rest' b.pk %}" hx-boost="false">直してほしい行の CSV</a>{% endif %}
+      {% if b.state == "done" %}<form method="post" action="{% url 'import_undo' b.pk %}" class="inline-form" hx-boost="false" data-confirm="この回に登録した{{ h.count }}件を消します。よいですか?">{% csrf_token %}<button type="submit" class="secondary outline">取り消す</button></form>{% endif %}
+    </div></td></tr>
+  {% endwith %}{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted">「確認中」のものと「直してほしい行の CSV」は、1日で消えます。</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,35 @@
+{% for r in reports %}
+<article class="report">
+  <header class="page-head">
+    <span><strong>{{ r.date|date:"Y/m/d (D)" }}</strong>
+      <span class="badge kind">{{ r.kind }}</span> {{ r.horse.name }}</span>
+    <div class="row-actions">
+      <form method="post" action="{% url 'report_toggle' r.pk %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="{% if r.checked %}secondary{% endif %} outline">{% if r.checked %}{% icon "square-check-big" %}確認済み{% else %}{% icon "square" %}未確認{% endif %}</button>
+      </form>
+      <a href="{% url 'event_create' %}?report={{ r.pk }}" role="button" class="secondary outline">{% icon "plus" %}見込みを足す</a>
+      <a href="{% url 'report_update' r.pk %}" role="button" class="secondary outline">{% icon "pencil" %}編集</a>
+    </div>
+  </header>
+  <div class="split">
+    {% include "horses/_report_photos.html" with photos=r.photos.all %}
+    <div>
+      {% if r.location %}<p class="muted">在厩場所: {{ r.location }}</p>{% endif %}
+      {% if expanded %}
+        {% if r.body %}<p class="report-body">{{ r.body }}</p>{% include "horses/_youtube.html" with report=r %}{% endif %}
+      {% elif r.body %}
+      <details class="report-fold">
+        {# 開いた時は抜粋を隠す(下に全文が出るので、二重に見せない) #}
+        <summary><span class="when-closed">{{ r.body|truncatechars:90 }}</span><span class="when-open">閉じる</span></summary>
+        <p class="report-body">{{ r.body }}</p>
+        {% include "horses/_youtube.html" with report=r %}
+      </details>
+      {% endif %}
+    </div>
+  </div>
+  {% if r.note %}<p><small>メモ: {{ r.note }}</small></p>{% endif %}
+</article>
+{% empty %}
+<div class="empty-state">{% include "core/_empty_art.html" %}<p>近況はまだありません。</p></div>
+{% endfor %}

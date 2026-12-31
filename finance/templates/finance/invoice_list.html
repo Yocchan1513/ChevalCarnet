@@ -1,0 +1,44 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}請求書 | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<h1>請求書</h1>
+<article>
+  <form method="post" action="{% url 'invoice_new' %}" class="filters" hx-boost="false">
+    {% csrf_token %}
+    <label>クラブ{{ new_form.club }}</label>
+    <label>請求の対象月{{ new_form.billing_month }}</label>
+    <button type="submit">下書きを作る</button>
+  </form>
+  <small class="muted">定額費用と出資金の予定表から、下書きを作ります。毎月1日の朝にも、前月分が自動で作られます。</small>
+</article>
+<form method="get" class="filters" hx-boost="false">
+  <label>クラブ
+    <select name="club"><option value="">すべて</option>
+    {% for c in clubs %}<option value="{{ c.pk }}" {% if club_id == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select></label>
+  <label><input type="checkbox" name="draft" value="1" {% if request.GET.draft %}checked{% endif %}> 下書きのみ</label>
+  <button type="submit">{% icon "funnel" %}絞り込む</button>
+</form>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>対象月</th><th>クラブ</th><th class="num">請求</th><th class="num">お支払</th><th class="num">引落額</th><th>引落日</th><th>状態</th></tr></thead>
+  <tbody>
+  {% for i in invoices %}
+  <tr>
+    <td><a href="{% url 'invoice_detail' i.pk %}">{{ i.billing_month|month }}</a></td>
+    <td>{{ i.club.name }}</td>
+    <td class="num">{{ i.billed_total|yen }}</td>
+    <td class="num">{{ i.payout_total|yen }}</td>
+    <td class="num">{{ i.net_total|yen }}</td>
+    <td>{{ i.debit_date|date:"Y/m/d"|default:"-" }}</td>
+    <td>{% if i.is_confirmed %}確定{% if i.paid %}・引落済{% endif %}{% else %}<strong class="stale">下書き</strong>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7"><div class="empty-state">{% include "core/_empty_art.html" %}<p>請求書はまだありません。</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

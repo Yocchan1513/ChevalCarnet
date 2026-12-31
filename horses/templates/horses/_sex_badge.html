@@ -1,0 +1,1 @@
+<span class="sexage">{% if horse.sex %}<span class="badge sex-{% if horse.sex == '牡' %}m{% elif horse.sex == '牝' %}f{% else %}g{% endif %}">{{ horse.sex }}</span>{% if age is not None and age != horse.sex %}<span class="age">{{ age|cut:horse.sex }}</span>{% endif %}{% else %}{{ age|default:"-" }}{% endif %}</span>

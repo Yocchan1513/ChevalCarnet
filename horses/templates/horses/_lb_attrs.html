@@ -1,0 +1,1 @@
+{# 写真リンクに付ける、ライトボックス用の属性(表示用の大・元の画像のURLとキャプション2行)。photo を渡す #}data-full="{{ photo.large_url }}" data-original="{{ photo.original_url }}" data-line1="{% if photo.taken_on %}{{ photo.taken_on|date:'Y/m/d' }}{% endif %}{% if photo.taken_at %} {{ photo.taken_at }}{% endif %}{% if photo.caption %} {{ photo.caption }}{% endif %}" data-line2="出典: {{ photo.get_source_display }}"

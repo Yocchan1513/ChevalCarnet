@@ -1,0 +1,31 @@
+{% extends "core/base.html" %}
+{% block title %}設定 | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>設定</h1>
+{% if sent %}<p class="notice">{{ sent }}</p>{% endif %}
+<form method="post" hx-boost="false" class="page-form">
+  {% csrf_token %}
+  <p>Discord通知: <strong>{% if has_webhook %}設定済み{% else %}未設定{% endif %}</strong></p>
+  {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+  <div class="row-actions">
+    <button type="submit">保存</button>
+    <button type="submit" name="test" value="1" class="secondary outline">保存してDiscordにテスト通知を送る</button>
+  </div>
+</form>
+
+<article id="push" data-vapid-key="{{ vapid_key }}" data-csrf="{{ csrf_token }}">
+  <header>Web Push(スマホ・PCへの通知)</header>
+  <p>登録済みの端末: <strong>{{ push_count }}台</strong></p>
+  <p class="muted">iPhoneは、Safariで開いて「ホーム画面に追加」したアプリから登録してください(iOS 16.4以降)。通知はHTTPSで開いた時だけ登録できます。</p>
+  <p id="push-status" class="muted"></p>
+  <div class="row-actions">
+    <button type="button" id="push-enable">この端末で通知を受け取る</button>
+    <button type="button" id="push-disable" class="secondary outline" hidden>この端末の通知を止める</button>
+  </div>
+  <form method="post" action="{% url 'push_test' %}" hx-boost="false" style="margin-top:1rem">
+    {% csrf_token %}
+    <button type="submit" class="secondary outline" {% if not push_count %}disabled{% endif %}>登録済みの端末にテスト通知を送る</button>
+  </form>
+</article>
+<script src="{% load static %}{% static 'core/push.js' %}" defer></script>
+{% endblock %}

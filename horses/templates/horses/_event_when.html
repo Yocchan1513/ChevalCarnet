@@ -1,0 +1,7 @@
+{# 予定の「いつ」。時期(「2027年1月ごろ」)は日付が決まっていないので、「あと◯日」も日付も出さない。お知らせは期間で出す #}
+{% if event.when_text %}<strong>{{ event.when_label }}</strong>{% if days < 0 %} <span class="stale">時期を過ぎました</span>{% endif %}
+{% elif event.is_notice %}{% if over %}{% if event.kind != "お知らせ" %}<span class="muted">終了</span>{% endif %}{% elif on %}<strong>{% if event.end_date %}期間中{% else %}今日{% endif %}</strong>{% else %}<strong>{% include "horses/_countdown.html" with days=days %}</strong>{% endif %}
+{{ event.when_label }}
+{% else %}<strong class="{% if days < 0 %}stale{% endif %}">{% include "horses/_countdown.html" with days=days %}</strong>
+{{ event.date|date:"Y/m/d (D)" }}{% endif %}
+{% if event.is_outlook or event.is_notice %}<span class="badge kind">{{ event.kind }}</span>{% endif %}{% if event.pinned %} <span class="badge kind">ピン留め</span>{% endif %}

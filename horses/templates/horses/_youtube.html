@@ -1,0 +1,14 @@
+{# 近況の本文の YouTube。最初はサムネイルだけで、押した時に youtube-nocookie.com の埋め込みを読む(youtube.js) #}
+{% with videos=report.youtube_videos %}{% if videos %}
+<div class="yt-list">
+  {% for v in videos %}
+  <figure class="yt{% if v.short %} yt-short{% endif %}">
+    <button type="button" class="yt-play" data-yt="{{ v.id }}" aria-label="動画を再生">
+      <img src="https://i.ytimg.com/vi/{{ v.id }}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer">
+      <span class="yt-icon">{% icon "play" %}</span>
+    </button>
+    <figcaption><a href="https://www.youtube.com/{% if v.short %}shorts/{{ v.id }}{% else %}watch?v={{ v.id }}{% endif %}" target="_blank" rel="noopener noreferrer">{% icon "external-link" %}YouTube で開く</a></figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% endif %}{% endwith %}

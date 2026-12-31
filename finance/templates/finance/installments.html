@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}出資金の予定 {{ horse.name }} | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head"><h1>{{ horse.name }}の出資金の予定</h1><a href="{% url 'horse_detail' horse.pk %}" role="button" class="secondary outline">馬の画面へ</a></div>
+<p>
+  合計 <strong>{{ total|yen }}</strong>({{ rows|length }}回) / 今月({{ current|month }})以降の残り <strong>{{ remaining_count }}回・{{ remaining_total|yen }}</strong>
+</p>
+<p class="muted">予定は<strong>引落月</strong>で持ちます。請求書の下書きを作るとき、そのクラブの引落月に当たる行が出資金として入ります
+  ({{ horse.club.name }}: 対象月の{{ horse.club.debit_lag_months }}か月後)。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>引落月</th><th class="num">金額</th><th>請求書</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.due_month|month }}</td><td class="num">{{ r.amount|yen }}</td>
+    <td>{% if r.invoice_line %}<a href="{% url 'invoice_detail' r.invoice_line.invoice_id %}">{{ r.invoice_line.invoice.billing_month|month }}分{% if r.invoice_line.invoice.is_confirmed %}(確定){% else %}(下書き){% endif %}</a>{% else %}<span class="muted">-</span>{% endif %}</td>
+    <td class="row-actions">
+      <a href="{% url 'installment_update' r.pk %}">編集</a>
+      <form method="post" action="{% url 'installment_delete' r.pk %}" hx-boost="false">{% csrf_token %}<button type="submit" class="secondary outline">削除</button></form>
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="4">予定はまだありません。</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<article>
+  <header>予定表を作る(作り直す)</header>
+  <form method="post" hx-boost="false">
+    {% csrf_token %}{{ form.as_div }}
+    <button type="submit">作る</button>
+  </form>
+  <small class="muted">例: 2025年12月から「4800×1, 2900×5, 2400×12」→ 12月に¥4,800、1〜5月に¥2,900、6月から12か月は¥2,400(計18回)。請求書に紐づいた行は残し、それ以外を作り直します。</small>
+</article>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "core/base.html" %}
+{% load money static %}
+{% block title %}収支 | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<div class="page-head">
+  <h1>収支</h1>
+  <form method="get" class="row-actions" hx-boost="false">
+    <select name="year" aria-label="期間" data-autosubmit>
+      <option value="all" {% if not year %}selected{% endif %}>全期間</option>
+      {% for y in years %}<option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}年</option>{% endfor %}
+    </select>
+    <select name="scope" aria-label="集計の単位" data-autosubmit>
+      <option value="club" {% if scope == 'club' %}selected{% endif %}>クラブ別</option>
+      <option value="horse" {% if scope == 'horse' %}selected{% endif %}>馬別</option>
+    </select>
+  </form>
+</div>
+{% if drafts %}<p class="notice">未確定の請求書があります(数字に含まれません): {% for c, m in drafts %}{{ c }} {{ m|month }}{% if not forloop.last %}、{% endif %}{% endfor %}</p>{% endif %}
+
+<div class="stats">
+  <article><small>支出累計</small><strong>{{ s.overall.spend|yen }}</strong><small>うち出資金 {{ s.overall.invest|yen }}</small></article>
+  <article><small>回収累計</small><strong>{{ s.overall.prize|yen }}</strong></article>
+  <article><small>回収率(出資金込み)</small><strong>{{ s.overall.rate_all|pct }}</strong></article>
+  <article><small>回収率(維持費のみ)</small><strong>{{ s.overall.rate_maint|pct }}</strong></article>
+</div>
+
+{% if chart.labels %}
+<article>
+  <header>月別推移(請求の対象月)</header>
+  <div class="chart-box"><canvas id="chart" role="img" aria-label="月別の支出と回収、累計回収率"></canvas></div>
+</article>
+{{ chart|json_script:"chart-data" }}
+<script src="{% static 'core/vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'core/summary-chart.js' %}"></script>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>{% if scope == 'horse' %}馬{% else %}クラブ{% endif %}</th><th class="num">出資金</th><th class="num">維持費等</th><th class="num">支出</th><th class="num">回収</th><th class="num">回収率</th><th class="num">維持費のみ</th></tr></thead>
+  <tbody>
+  {% if scope == 'horse' %}
+    {% for r in horse_rows %}
+    <tr><td>{{ r.horse.name }}<br><small class="muted">{{ r.horse.club.name }}</small></td>
+      <td class="num">{{ r.t.invest|yen }}</td><td class="num">{{ r.t.maint|yen }}</td><td class="num">{{ r.t.spend|yen }}</td>
+      <td class="num">{{ r.t.prize|yen }}</td><td class="num">{{ r.t.rate_all|pct }}</td><td class="num">{{ r.t.rate_maint|pct }}</td></tr>
+    {% empty %}<tr><td colspan="7">データがありません。確定した請求書が集計されます。<a href="{% url 'invoice_new' %}">請求書を入れる</a>・<a href="{% url 'import_start' %}">CSV から登録</a></td></tr>{% endfor %}
+  {% else %}
+    {% for r in club_rows %}
+    <tr><td>{{ r.club.name }}</td>
+      <td class="num">{{ r.t.invest|yen }}</td><td class="num">{{ r.t.maint|yen }}</td><td class="num">{{ r.t.spend|yen }}</td>
+      <td class="num">{{ r.t.prize|yen }}</td><td class="num">{{ r.t.rate_all|pct }}</td><td class="num">{{ r.t.rate_maint|pct }}</td></tr>
+    {% empty %}<tr><td colspan="7">データがありません。確定した請求書が集計されます。<a href="{% url 'invoice_new' %}">請求書を入れる</a>・<a href="{% url 'import_start' %}">CSV から登録</a></td></tr>{% endfor %}
+  {% endif %}
+  </tbody>
+</table>
+</div>
+{% if scope == 'horse' %}<p class="muted">クラブ共通の費用(月会費など)は、馬別には含めず、クラブ別・全体に含めています。</p>{% endif %}
+
+<article>
+  <header>出力</header>
+  <div class="row-actions" hx-boost="false">
+    {% if year %}<a href="{% url 'annual_report' year %}" role="button">{{ year }}年の年間レポート</a>{% endif %}
+    <a href="{% url 'export_csv' 'lines' %}?year={{ year|default:'' }}" role="button" class="secondary outline">請求明細CSV</a>
+    <a href="{% url 'export_csv' 'prizes' %}?year={{ year|default:'' }}" role="button" class="secondary outline">賞金・分配金CSV</a>
+    <a href="{% url 'export_csv' 'summary' %}?year={{ year|default:'' }}" role="button" class="secondary outline">馬別集計CSV</a>
+    <a href="{% url 'export_csv' 'monthly' %}?year={{ year|default:'' }}" role="button" class="secondary outline">月別集計CSV</a>
+  </div>
+</article>
+{% endblock %}

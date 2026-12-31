@@ -1,0 +1,4 @@
+# HTTPS の入口。名前は .env の SITE_HOST。証明書は Caddy が用意する(docs/deploy.md の「HTTPS」)
+{$SITE_HOST:localhost} {
+	reverse_proxy web:8000
+}

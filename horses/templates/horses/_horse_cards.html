@@ -1,0 +1,30 @@
+{# 馬のカードの一覧。rows: horse_rows() の結果。左端の帯はステータスの色 #}
+{% if rows %}
+<div class="horse-cards">
+{% for r in rows %}
+<div class="horse-card status-{{ r.horse.status_group }}">
+  <a class="hc-photo" href="{% url 'horse_detail' r.horse.pk %}" tabindex="-1" aria-hidden="true">{% if r.photo %}<img src="{{ r.photo.small_url }}" alt="" loading="lazy">{% else %}{% icon "horse" %}{% endif %}</a>
+  <div class="hc-main">
+    <div class="hc-head">
+      <span class="hc-name"><a href="{% url 'horse_detail' r.horse.pk %}">{{ r.horse.name }}</a>{% if r.horse.report_url %}
+        <a href="{{ r.horse.report_url }}" target="_blank" rel="noopener" class="ext" title="クラブの近況ページを開く" aria-label="クラブの近況ページを開く">{% icon "external-link" %}</a>{% endif %}</span>
+      {% include "horses/_status_badge.html" with horse=r.horse %}
+    </div>
+    <div class="hc-sub">{% include "horses/_sex_badge.html" with horse=r.horse age=r.sex_age %}<span title="{{ r.horse.club.name }}">{% include "horses/_club.html" with club=r.horse.club short=True %}</span>{% if r.horse.location %}<span title="{{ r.horse.location }}">{{ r.horse.location }}</span>{% endif %}</div>
+    <div class="hc-weight">{% if r.weight %}{% include "horses/_latest_weight.html" with w=r.weight %} <small class="muted">{{ r.weight.date|date:"Y/m/d" }}{% if r.weight.is_race %} レース当日{% endif %}</small>{% else %}<small class="muted">馬体重の記録なし</small>{% endif %}</div>
+  </div>
+  <div class="hc-foot">
+    <div class="hc-dates muted"><span>最終更新 {% if r.horse.last_report %}{{ r.horse.last_report|date:"Y/m/d" }}{% else %}-{% endif %}</span>
+      <span {% if r.stale %}class="stale"{% endif %}>最終確認 {% if r.days is None %}未確認{% else %}{{ r.horse.last_checked_at|date:"Y/m/d" }}({{ r.days }}日前){% if r.stale %} {% icon "triangle-alert" "warn" %}{% endif %}{% endif %}</span></div>
+    <div class="row-actions">
+      <a href="{% url 'report_create' %}?horse={{ r.horse.pk }}" role="button" class="outline">近況</a>
+      <form method="post" action="{% url 'horse_nochange' r.horse.pk %}">{% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="secondary outline">更新なし</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+{% else %}<div class="card">{% include "horses/_no_horses.html" %}</div>{% endif %}

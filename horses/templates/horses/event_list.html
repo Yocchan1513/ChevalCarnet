@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}予定・お知らせ | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head"><h1>予定・お知らせ</h1>
+  <div class="row-actions"><a href="{% url 'event_create' %}" role="button">{% icon "plus" %}予定を登録</a>
+    <a href="{% url 'event_create' %}?kind=お知らせ" role="button" class="secondary outline">{% icon "plus" %}お知らせを登録</a></div></div>
+<nav class="tabs-inline" aria-label="種類">{% for value, label in groups.items %}<a href="?group={{ value }}" {% if group == value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+<p class="muted">例: 11月中旬のJRA番組発表、未勝利戦の期限、出走予定日。設定した日数前(既定: 7日前・前日・当日)に通知します。
+  検査・復帰・目標の見込みは、「1月ごろ」のような時期でも登録できます(時期の終わりの日に1回だけ通知)。近況の「見込みを足す」からも入れられます。
+  クラブ全体のお知らせ(休業・メンテなど)は、始まりの14日前から終わりの日までホームに出ます。通知するのは募集の締切だけです。</p>
+{% for e in upcoming %}
+<article>
+  <header class="page-head">
+    <span>{% include "horses/_event_when.html" with event=e.event days=e.days on=e.on over=e.over %}</span>
+    <div class="row-actions">
+      <form method="post" action="{% url 'event_done' e.event.pk %}">{% csrf_token %}
+        <button type="submit" class="secondary outline">完了にする</button></form>
+      <a href="{% url 'event_update' e.event.pk %}" role="button" class="secondary outline">{% icon "pencil" %}編集</a>
+    </div>
+  </header>
+  <p><strong>{{ e.event.title }}</strong>{% if e.event.horse %} <span class="muted">{{ e.event.horse.name }}</span>{% endif %}{% if e.event.club %} <span class="muted">{% include "horses/_club.html" with club=e.event.club %}</span>{% endif %}{% if e.event.report %} <a href="{% url 'report_update' e.event.report_id %}">元の近況</a>{% endif %}</p>
+  {% if e.event.memo %}<p class="report-body"><small>{{ e.event.memo }}</small></p>{% endif %}
+</article>
+{% empty %}<div class="empty-state">{% include "core/_empty_art.html" %}<p>予定はありません。</p></div>{% endfor %}
+{% if past %}
+<details>
+  <summary>終わった予定・お知らせ({{ past|length }}件)</summary>
+  {% for e in past %}
+  <div class="event-line"><span class="muted">{{ e.when_label }}</span> {{ e.title }}{% if e.horse %} <span class="muted">{{ e.horse.name }}</span>{% elif e.club %} <span class="muted">{% include "horses/_club.html" with club=e.club short=True %}</span>{% endif %}
+    {% if e.done %}<form method="post" action="{% url 'event_done' e.pk %}" class="inline-form">{% csrf_token %}
+      <button type="submit" class="secondary outline">未完了に戻す</button></form>{% endif %}
+    <a href="{% url 'event_update' e.pk %}">編集</a>
+    {% if e.memo %}<details><summary><small>メモ</small></summary><p class="report-body"><small>{{ e.memo }}</small></p></details>{% endif %}</div>
+  {% endfor %}
+</details>
+{% endif %}
+{% endblock %}

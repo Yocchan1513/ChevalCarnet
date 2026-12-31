@@ -1,0 +1,18 @@
+<h3>{{ title }}</h3>
+{% if races %}
+<div class="table-wrap"><table>
+  <thead><tr><th>日付</th><th>レース</th><th>場所</th><th>区分</th>{% if title == "予定" %}<th>状態</th>{% endif %}{% if title == "結果" %}<th class="num">着順・区分</th>{% endif %}<th></th></tr></thead>
+  <tbody>
+  {% for r in races %}
+  <tr><td>{{ r.date|date:"Y/m/d (D)" }}</td><td>{{ r.race_name|default:"-" }}{% if r.memo %} <small class="muted">{{ r.memo }}</small>{% endif %}</td>
+    <td>{{ r.venue|default:"-" }}</td><td>{{ r.get_circuit_display }}</td>
+    {% if title == "予定" %}<td>{% if r.plan_status == "予定" %}{{ r.plan_status }}{% else %}<span class="muted">{{ r.plan_status }}</span>{% endif %}</td>{% endif %}
+    {% if title == "結果" %}<td class="num">{{ r.result_label }}{% if not r.counts_in_record %} <small class="muted" title="成績に数えません">(成績外)</small>{% endif %}</td>{% endif %}
+    <td class="row-actions"><a href="{% url 'race_update' r.pk %}">編集</a>
+      {% if r.outcome == "開催中止" %}<a href="{% url 'race_create' %}?copy={{ r.pk }}">別日に登録し直す</a>{% endif %}
+      <form method="post" action="{% url 'race_delete' r.pk %}" data-confirm="削除しますか?" hx-boost="false">{% csrf_token %}
+        <button type="submit" class="secondary outline">削除</button></form></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}<p class="muted">登録はありません。</p>{% endif %}

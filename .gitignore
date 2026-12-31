@@ -1,0 +1,43 @@
+# 実データ・個人情報(請求書のサンプルを含む)
+/data/
+/data-dev/
+/pdf/
+/img/
+# 個人情報を含むメモ(元の請求書の分析など)
+/private/
+/memo/
+.env
+.env.*
+!.env.example
+# サーバーごとの設定(宅内DNSのIPなど)。例は docs/deploy.md
+compose.override.yaml
+compose.override.yml
+*.sqlite3
+*.sqlite3-*
+*.db
+# アップロード・バックアップの置き場を作った場合の念のため(既定は data/ の下)
+/uploads/
+/media/
+/backups/
+# 請求書・写真がリポジトリの中に紛れ込まないように(静的ファイルの画像は PNG/SVG だけを使う)
+*.pdf
+*.jpg
+*.jpeg
+*.heic
+*.HEIC
+*.zip
+
+# ロゴの元データ(Illustratorの書き出し)。加工したものは core/static/core/brand/(tools/make_icons.py)
+/svg/
+# 脆弱性チェックの結果(ログインの通信や画面の中身が入っている)
+/report/
+/ChevalCarnet/
+
+*:Zone.Identifier
+.DS_Store
+Thumbs.db
+
+__pycache__/
+*.pyc
+/staticfiles/
+.venv/

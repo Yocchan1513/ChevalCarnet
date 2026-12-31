@@ -1,0 +1,1 @@
+{# クラブ名の前に色の丸を付ける。short=True なら略称を出す(一覧の表。略称が空ならクラブ名。全文は呼び出し側の title) #}<span class="club-label" style="--club-color: {{ club.css_color }}"><span class="club-dot" aria-hidden="true"></span>{% if short and club.short_name %}{{ club.short_name }}{% else %}{{ club.name }}{% endif %}</span>

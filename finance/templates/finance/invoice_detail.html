@@ -1,0 +1,214 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}請求書 {{ invoice.billing_month|month }} | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<div class="page-head">
+  <h1>{{ invoice.club.name }} {{ month_label }}分</h1>
+  <span>{% if invoice.is_confirmed %}<strong>確定済み</strong>{% else %}<strong class="stale">下書き</strong>{% endif %}</span>
+</div>
+{% for r in planned_refunds %}
+<p class="notice">この月に入れる返金の予定があります: <a href="{% url 'refund_detail' r.pk %}">{{ r.horse.name }} {{ r.amount|yen }}({{ r.paid_on|date:"Y/m/d" }} 振込)</a></p>
+{% endfor %}
+
+<form method="post" hx-boost="false">
+  {% csrf_token %}
+  <article>
+    <header>請求書の内容</header>
+    <div class="grid-form">{% for field in form %}{% include "core/_field.html" %}{% endfor %}</div>
+  </article>
+
+  <article>
+    <header>馬別の内訳</header>
+    {{ formset.management_form }}
+    {{ formset.non_form_errors }}
+    <div class="table-wrap">
+    <table class="lines">
+      <thead><tr><th>馬</th><th>区分</th><th>金額</th><th>想定</th><th>メモ</th><th>確認</th><th>削除</th></tr></thead>
+      <tbody>
+      {% for f in formset %}{% include "finance/_line_row.html" %}{% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <template id="line-row-template">{% include "finance/_line_row.html" with f=formset.empty_form %}</template>
+    <button type="button" class="secondary outline add-line" data-add-line>{% icon "plus" %}行を追加</button>
+    <p class="muted">空の行は無視されます。{% icon "triangle" %}は変動する維持費の差(注意のみ)、{% icon "triangle-alert" "warn" %}は想定と違う費用です。
+      「確認」の{% icon "check" %}は、口座振替が引落額と一致した時に付きます。</p>
+  </article>
+
+  <article>
+    <header>突合</header>
+    <p>
+      明細の合計 <strong>{{ lines_total|yen }}</strong> / 請求金額 <strong>{{ invoice.billed_total|yen }}</strong> →
+      {% if diff == 0 %}一致 {% icon "check" %}{% elif refunded %}差は返金の {{ refunded|yen }} だけです {% icon "check" %}{% else %}<strong class="stale">{{ diff|yen }} の差 {% icon "triangle-alert" "warn" %}</strong>{% endif %}
+    </p>
+    {% if expected_diff is not None %}
+    <p>想定額 {{ invoice.expected_total|yen }} との差:
+      {% if expected_diff == 0 %}なし {% icon "check" %}{% else %}{{ expected_diff|yen }}{% endif %}</p>
+    {% endif %}
+    {% if installment_diffs %}
+    <label><input type="checkbox" name="propagate" value="1">
+      出資金が予定と違います({% for l in installment_diffs %}{{ l.horse.name }}: 予定 {{ l.installment.amount|yen }} → 実際 {{ l.amount|yen }}{% if not forloop.last %}、{% endif %}{% endfor %})。確定時に、残りの予定も今回の額に合わせる</label>
+    {% endif %}
+    {% if diff != 0 and not refunded %}
+    <label><input type="checkbox" name="allow_mismatch" value="1"> 差があっても確定する</label>
+    {% endif %}
+    {% for n in debit_notices %}
+    <p>口座振替の知らせ({{ n.sender|default:"API" }}): {{ n.date|date:"Y/m/d" }} {{ n.amount|yen }} →
+      {% if n.pending %}<strong class="stale">{{ n.get_result_display }} {% icon "triangle-alert" "warn" %}</strong>
+      {% else %}{{ n.get_result_display }}{% if n.result == "matched" or n.result == "already_paid" %} {% icon "check" %}{% endif %}{% endif %}
+      <small class="muted">{{ n.checked_at|date:"Y/m/d H:i" }} に照合・届いた{{ n.receive_count }}回{% if n.last_received_at %}(最後 {{ n.last_received_at|date:"Y/m/d H:i" }}){% endif %}{% if n.conflict_at %}・同じ明細IDで違う中身の知らせあり{% endif %}</small></p>
+    {% endfor %}
+  </article>
+
+  <div class="row-actions">
+    <button type="submit" name="action" value="save" class="secondary">保存</button>
+    {% if invoice.is_confirmed %}
+    <button type="submit" name="action" value="revert" class="secondary outline">下書きに戻す</button>
+    {% else %}
+    <button type="submit" name="action" value="confirm">確定</button>
+    {% endif %}
+  </div>
+</form>
+
+<article>
+  <header>原本(PDF・画像)</header>
+  {% for a in attachments %}
+  <div class="row-actions">
+    <a href="{% url 'attachment_download' a.pk %}" target="_blank" rel="noopener" hx-boost="false">{{ a.original_name }}</a>
+    <form method="post" action="{% url 'extract_run' a.pk %}" hx-boost="false" data-busy="読み取り中…(数十秒かかります)">{% csrf_token %}
+      <button type="submit">内容を読み取る</button></form>
+    <form method="post" action="{% url 'attachment_delete' a.pk %}" hx-boost="false">{% csrf_token %}
+      <button type="submit" class="secondary outline">削除</button></form>
+  </div>
+  {% empty %}<p class="muted">添付はまだありません。</p>{% endfor %}
+  {% for d in paperless_documents %}
+  <p><a href="{{ d.url }}" target="_blank" rel="noopener" hx-boost="false">Paperless で開く(「{{ d.title|default:d.doc_id }}」){% icon "external-link" "end" %}</a>
+    {% if d.result == "exists" %}<span class="muted">この書類は取り込んでいません({{ d.reason }})</span>{% endif %}</p>
+  {% endfor %}
+  <form method="post" action="{% url 'attachment_add' invoice.pk %}" enctype="multipart/form-data" hx-boost="false">
+    {% csrf_token %}{{ attachment_form.as_div }}
+    <button type="submit" class="secondary outline">添付する</button>
+  </form>
+</article>
+
+{% for item in candidates %}
+<article class="candidate">
+  <header class="page-head">
+    <span>読み取り候補({{ item.c.created_at|date:"Y/m/d H:i" }}・{{ item.c.method_label }})
+      {% if item.c.ok %}<strong>検算OK {% icon "check" %}</strong>{% else %}<strong class="stale">要確認 {% icon "triangle-alert" "warn" %}</strong>{% endif %}
+      {% if item.preview.unlinked %}<strong class="stale">未登録の馬 {{ item.preview.unlinked|length }}頭 {% icon "triangle-alert" "warn" %}</strong>{% endif %}
+      {% if item.c.applied_at %}<small class="muted">反映済み</small>{% endif %}</span>
+  </header>
+  {% if item.preview.unlinked %}<p class="notice error">馬に結び付いていない行が{{ item.preview.unlinked|length }}つあります(合わせて {{ item.preview.unlinked_total|yen }})。このまま反映すると、この分が明細から抜けます。下の「この馬として扱う」で馬を選んでください。</p>{% endif %}
+  {% with fix=item.c.fields_json.fix %}{% if fix %}
+  <div class="notice fix-suggestion">
+    <p><strong>この1か所を直すと、検算がすべて合います。</strong>読み取りの誤りの可能性が高いので、原本と見比べてから押してください。</p>
+    <p>{{ fix.label }}: <del>{{ fix.from|yen }}</del> → <strong>{{ fix.to|yen }}</strong></p>
+    <form method="post" action="{% url 'candidate_fix' item.c.pk %}" hx-boost="false">{% csrf_token %}
+      <button type="submit" class="secondary">候補をこの値に直す</button>
+    </form>
+    <p class="muted">直すのは読み取り候補だけです。請求書には、今までどおり「候補を下書きに反映」で取り込みます。</p>
+  </div>
+  {% endif %}{% endwith %}
+  {% if item.c.fields_json.headings %}
+  <details class="heading-kinds" {% if item.unknown_headings and not item.c.ok %}open{% endif %}>
+    <summary>見出しの読み方{% if item.unknown_headings and not item.c.ok %} <span class="stale">分からない見出しがあります</span>{% endif %}</summary>
+    <form method="post" action="{% url 'candidate_labels' item.c.pk %}" hx-boost="false">{% csrf_token %}
+      <p class="muted">請求書の見出しが何の金額かを選ぶと、{{ invoice.club.name }}の読み方として覚えて、この原本を読み直します。次の請求書からは自動で使います。</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>請求書の見出し</th><th>金額</th><th>何の金額か</th></tr></thead>
+        <tbody>
+        {% for h in item.c.fields_json.headings %}
+        <tr {% if not h.kind and not item.c.ok %}class="row-diff"{% endif %}><td>{{ h.label }}</td>
+          <td>{% for a in h.amounts %}{% if h.kind == "ignore" %}{{ a }}{% else %}{{ a|yen }}{% endif %}{% if not forloop.last %}・{% endif %}{% endfor %}</td>
+          <td><select name="kind-{{ forloop.counter0 }}" aria-label="「{{ h.label }}」は何の金額か">
+            <option value="">分からない</option>
+            {% for value, name in label_kinds %}<option value="{{ value }}" {% if value == h.kind %}selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select></td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      <button type="submit" class="secondary">覚えて読み直す</button>
+    </form>
+  </details>
+  {% endif %}
+  {% if item.preview.month_mismatch %}<p class="notice error">候補の対象月({{ item.c.fields_json.billing_month|month }})が、この請求書({{ invoice.billing_month|month }})と違います。別の月の請求書ではありませんか?</p>{% endif %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>項目</th><th class="num">候補</th><th class="num">今の値</th></tr></thead>
+    <tbody>
+    {% for f in item.preview.fields %}{% if f.candidate is not None %}
+    <tr {% if f.differs %}class="row-diff"{% endif %}><td>{{ f.label }}</td><td class="num">{{ f.candidate_text }}</td><td class="num">{{ f.current_text }}</td></tr>
+    {% endif %}{% endfor %}
+    </tbody>
+  </table></div>
+  {% for h in item.preview.horses %}
+  <div class="candidate-horse"><strong>{{ h.label }}</strong>
+    {% if h.horse %}<span class="muted">→ {{ h.horse.name }}{% if h.linked %}(手で結び付けた){% endif %}</span>{% else %}<span class="stale">未登録の馬(反映されません)</span>{% endif %}
+    {% if h.entry.payout %}<span>お支払い {{ h.entry.payout|yen }}</span>{% endif %}
+    {% if h.linked %}
+    <form method="post" action="{% url 'candidate_link' item.c.pk h.index %}" hx-boost="false" class="inline-form">{% csrf_token %}
+      <button type="submit" class="secondary outline">結び付けを外す</button></form>
+    {% endif %}
+  </div>
+  {% if not h.horse %}
+  <form method="post" action="{% url 'candidate_link' item.c.pk h.index %}" hx-boost="false" class="link-horse">{% csrf_token %}
+    <select name="horse" aria-label="{{ h.label }}を結び付ける馬" required>
+      <option value="">（選択）</option>
+      {% for o in item.preview.horse_choices %}<option value="{{ o.pk }}">{{ o.name }}{% if not o.is_active %}({{ o.status }}){% endif %}</option>{% endfor %}
+    </select>
+    {% if h.entry.name %}<label><input type="checkbox" name="remember" value="1" checked> この名前を別名として覚える</label>{% endif %}
+    <button type="submit" class="secondary">この馬として扱う</button>
+    <p class="muted">{% if not h.entry.name %}名前を読めなかったので、原本の同じ順番の行と見比べて選んでください(この候補の中だけで結び付けます)。{% else %}別名にすると、次の請求書から自動で結び付きます。OCR の読み違いのような一度きりの名前は、チェックを外してください(この候補の中だけで結び付けます)。{% endif %}</p>
+  </form>
+  {% endif %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>区分</th><th class="num">候補</th><th class="num">今の値</th></tr></thead>
+    <tbody>
+    {% for r in h.rows %}<tr {% if r.current != r.amount %}class="row-diff"{% endif %}><td>{{ r.category }}</td><td class="num">{{ r.amount|yen }}</td><td class="num">{{ r.current|yen }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% endfor %}
+  {% for l in item.preview.club_lines %}<p>クラブ共通: {{ l.category }}{% if l.name %}({{ l.name }}){% endif %} {{ l.amount|yen }}</p>{% endfor %}
+  <details {% if not item.c.ok %}open{% endif %}>
+    <summary>検算の結果</summary>
+    <ul class="plain">
+    {% for k in item.checks %}<li>{% if k.ok %}{% icon "check" %}{% else %}{% icon "triangle-alert" "warn" %}{% endif %} {{ k.name }} <small class="muted">{{ k.detail }}</small></li>{% endfor %}
+    </ul>
+  </details>
+  {% if item.c.fields_json.attempts %}
+  <details>
+    <summary>読み取りの方法</summary>
+    <ul class="plain">
+    {% for a in item.c.fields_json.attempts %}<li>{% if a.method == "pdf_text" %}PDFの文字のデータ{% elif a.method == "ocr_local" %}OCR(この端末内で処理){% else %}{{ a.method }}{% endif %}: {{ a.note }}</li>{% endfor %}
+    </ul>
+    <p class="muted">PDFに文字のデータがあれば、まずそれを読みます。OCRは、文字のデータで検算が合わない時だけ使います。</p>
+  </details>
+  {% endif %}
+  <details><summary>読み取った文字列</summary><pre class="raw">{{ item.c.raw_text }}</pre></details>
+  <form method="post" action="{% url 'candidate_apply' item.c.pk %}" hx-boost="false">
+    {% csrf_token %}
+    <label><input type="checkbox" name="create_prizes" value="1" checked> お支払額があれば、分配金として登録する</label>
+    <label><input type="checkbox" name="delete_missing" value="1"> 候補に無い明細(下書きの想定分)を削除する</label>
+    <div class="row-actions">
+      <button type="submit">候補を下書きに反映</button>
+    </div>
+  </form>
+  <form method="post" action="{% url 'candidate_delete' item.c.pk %}" hx-boost="false">{% csrf_token %}
+    <button type="submit" class="secondary outline">この候補を捨てる</button></form>
+</article>
+{% endfor %}
+
+<article>
+  <header>この請求書のお支払い(分配金)</header>
+  {% for p in prizes %}<p>{{ p.date|date:"Y/m/d" }} {{ p.horse.name }} {{ p.kind }} {{ p.amount|yen }}
+    <a href="{% url 'prize_update' p.pk %}">編集</a></p>
+  {% empty %}<p class="muted">登録なし</p>{% endfor %}
+  {% if invoice.payout_total %}<p>お支払額 {{ invoice.payout_total|yen }} があります。</p>{% endif %}
+  <a href="{% url 'prize_create' %}?invoice={{ invoice.pk }}" role="button" class="outline">分配金を登録</a>
+</article>
+
+<form method="post" action="{% url 'invoice_delete' invoice.pk %}" data-confirm="この請求書を削除します。よろしいですか?" hx-boost="false">
+  {% csrf_token %}<button type="submit" class="danger">この請求書を削除</button>
+</form>
+{% endblock %}

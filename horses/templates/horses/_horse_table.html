@@ -1,0 +1,39 @@
+{# 一覧表。広い画面は表、狭い画面は1頭1カード。rows: horse_rows() の結果。actions=True で操作ボタンを出す #}
+{% load static %}
+<div class="table-wrap panel">
+<table class="horses">
+  <thead>
+    <tr><th>馬名</th><th>性齢</th><th>クラブ</th><th>ステータス</th><th>馬体重</th><th>在厩地</th><th>最終更新</th><th>最終確認</th>{% if actions %}<th>操作</th>{% endif %}</tr>
+  </thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="status-{{ r.horse.status_group }}">
+    <td class="name" data-label="馬名">
+      <a href="{% url 'horse_detail' r.horse.pk %}">{{ r.horse.name }}</a>{% if r.horse.report_url %}
+      <a href="{{ r.horse.report_url }}" target="_blank" rel="noopener" class="ext" title="クラブの近況ページを開く" aria-label="クラブの近況ページを開く">{% icon "external-link" %}</a>{% endif %}
+    </td>
+    <td data-label="性齢">{% include "horses/_sex_badge.html" with horse=r.horse age=r.sex_age %}</td>
+    <td data-label="クラブ" title="{{ r.horse.club.name }}">{% include "horses/_club.html" with club=r.horse.club short=True %}</td>
+    <td data-label="ステータス">{% include "horses/_status_badge.html" with horse=r.horse %}</td>
+    <td data-label="馬体重">{% include "horses/_latest_weight.html" with w=r.weight %}</td>
+    <td data-label="在厩地"><span class="loc" {% if r.horse.location %}title="{{ r.horse.location }}"{% endif %}>{{ r.horse.location|default:"-" }}</span></td>
+    <td data-label="最終更新">{% if r.horse.last_report %}{{ r.horse.last_report|date:"Y/m/d" }}{% else %}<span class="muted">-</span>{% endif %}</td>
+    <td data-label="最終確認" {% if r.stale %}class="stale"{% elif r.days is None %}class="muted"{% endif %}>{% if r.days is None %}未確認{% else %}{{ r.horse.last_checked_at|date:"Y/m/d" }}({{ r.days }}日前){% if r.stale %} {% icon "triangle-alert" "warn" %}{% endif %}{% endif %}</td>
+    {% if actions %}
+    <td class="actions">
+      <div class="row-actions">
+        <a href="{% url 'report_create' %}?horse={{ r.horse.pk }}" role="button" class="outline">近況</a>
+        <form method="post" action="{% url 'horse_nochange' r.horse.pk %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" class="secondary outline">更新なし</button>
+        </form>
+      </div>
+    </td>
+    {% endif %}
+  </tr>
+  {% empty %}
+  <tr class="empty"><td colspan="9">{% include "horses/_no_horses.html" %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

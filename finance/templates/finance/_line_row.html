@@ -1,0 +1,15 @@
+{# 請求書の明細の1行。「行を追加」のひな形(empty_form)にも使う #}
+{% load money %}
+<tr {% if f.flag == 'warn' %}class="row-warn"{% endif %}>
+  <td>{{ f.id }}{{ f.horse }}{{ f.horse.errors }}</td>
+  <td>{{ f.category }}{{ f.category.errors }}</td>
+  <td>{{ f.amount }}{{ f.amount.errors }}</td>
+  <td class="num">
+    {% if f.instance.expected_amount is not None %}{{ f.instance.expected_amount|yen }}
+      {% if f.flag == 'warn' %}<span title="想定と違います">{% icon "triangle-alert" "warn" %}</span>{% elif f.flag == 'note' %}<span title="変動する費用の差">{% icon "triangle" %}</span>{% endif %}
+    {% else %}<span class="muted">-</span>{% endif %}
+  </td>
+  <td>{{ f.memo }}</td>
+  <td class="line-checked">{% if f.instance.checked_at %}<span role="img" aria-label="確認済み" title="口座振替と一致({{ f.instance.checked_at|date:'Y/m/d' }})">{% icon "check" %}</span>{% endif %}</td>
+  <td class="line-delete">{% if f.instance.pk %}<label title="この行を削除する">{{ f.DELETE }}{% icon "trash-2" %}<span class="visually-hidden">削除</span></label>{% endif %}</td>
+</tr>

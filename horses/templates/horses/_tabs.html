@@ -1,0 +1,21 @@
+{# 現役/すべてのタブ(頭数つき)、並び替え(クラブ順/ステータス順)、見せ方(カード/表)。どれを切り替えても、ほかは保つ #}
+<div class="list-tools">
+  <nav class="tabs-inline" aria-label="表示の切り替え">
+    <a href="{{ base_url }}{% if sort == 'status' %}?sort=status{% endif %}" {% if tab == "active" %}aria-current="page"{% endif %}>現役 {{ counts.active }}頭</a>
+    <a href="{{ base_url }}?tab=all{% if sort == 'status' %}&amp;sort=status{% endif %}" {% if tab == "all" %}aria-current="page"{% endif %}>すべて {{ counts.all }}頭</a>
+  </nav>
+  <div class="list-options">
+  {% if sorts %}
+  <form method="get" hx-boost="false">
+    {% if tab == "all" %}<input type="hidden" name="tab" value="all">{% endif %}
+    <label class="sr-only" for="horse-sort">並び替え</label>
+    <select name="sort" id="horse-sort" data-autosubmit>
+      {% for value, label in sorts.items %}<option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </form>
+  {% endif %}
+  <nav class="view-switch" aria-label="見せ方">
+    {% for value, label in views.items %}<a href="{{ base_url }}?view={{ value }}{% if tab == 'all' %}&amp;tab=all{% endif %}{% if sort == 'status' %}&amp;sort=status{% endif %}" {% if view == value %}aria-current="true"{% endif %}>{% if value == "cards" %}{% icon "layout-grid" %}{% else %}{% icon "list" %}{% endif %}{{ label }}</a>{% endfor %}
+  </nav>
+  </div>
+</div>

@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% block title %}クラブ | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head"><h1>クラブ</h1><a href="{% url 'club_create' %}" role="button">{% icon "plus" %}クラブを登録</a></div>
+{% for c in clubs %}
+<article>
+  <header class="page-head">
+    <span><strong>{% include "horses/_club.html" with club=c %}</strong>{% if c.short_name %} <small class="muted">略称: {{ c.short_name }}</small>{% endif %}</span>
+    <div class="row-actions">
+      <a href="{% url 'club_update' c.pk %}" role="button" class="secondary outline">{% icon "pencil" %}編集</a>
+      <a href="{% url 'club_delete' c.pk %}" role="button" class="secondary outline">削除</a>
+    </div>
+  </header>
+  <p>確認日: {{ c.weekday_display }} {{ c.check_time|time:"H:i" }}
+    {% if c.notify_chat %}(Discord通知あり){% else %}(通知なし){% endif %}</p>
+  <p>引落: 対象月の{{ c.debit_lag_months }}か月後の{{ c.debit_day }}日 / 維持費: {{ c.get_maintenance_mode_display }}</p>
+  {% if c.login_url %}<p><a href="{{ c.login_url }}" target="_blank" rel="noopener">会員ページ{% icon "external-link" "end" %}</a></p>{% endif %}
+</article>
+{% empty %}
+<div class="empty-state">{% include "core/_empty_art.html" %}<p>クラブが登録されていません。</p></div>
+{% endfor %}
+{% endblock %}

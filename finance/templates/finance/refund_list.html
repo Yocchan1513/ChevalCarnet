@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}返金 | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<h1>返金</h1>
+<article>
+  <header>返金の通知を入れる</header>
+  <form method="post" enctype="multipart/form-data" hx-boost="false" class="page-form" data-busy="読み取り中…">
+    {% csrf_token %}
+    {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+    <button type="submit">入れて読み取る</button>
+  </form>
+  <p class="muted">募集の取り下げやファンドの解散で、出資金が戻る時の通知です。馬・金額・振込日を読みます(数秒〜1分)。請求書に足すのは、このあと内容を確かめて、ボタンを押した時だけです。</p>
+</article>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>馬</th><th>クラブ</th><th class="num">返金</th><th>振込日</th><th>入れる月</th><th>状態</th></tr></thead>
+  <tbody>
+  {% for r in refunds %}
+  <tr><td><a href="{% url 'refund_detail' r.pk %}">{{ r.horse.name|default:r.name|default:"(馬が未選択)" }}</a></td>
+    <td>{{ r.club.label_short }}</td>
+    <td class="num">{% if r.amount is None %}-{% else %}{{ r.amount|yen }}{% endif %}</td>
+    <td>{{ r.paid_on|date:"Y/m/d"|default:"-" }}</td>
+    <td>{% if r.line %}<a href="{% url 'invoice_detail' r.line.invoice_id %}">{{ r.line.invoice.billing_month|month }}</a>{% elif r.billing_month %}{{ r.billing_month|month }}{% else %}-{% endif %}</td>
+    <td>{% if r.needs_review %}<strong class="stale">{{ r.state_label }}</strong>{% else %}{{ r.state_label }}{% endif %}</td></tr>
+  {% empty %}
+  <tr><td colspan="6"><div class="empty-state">{% include "core/_empty_art.html" %}<p>返金の記録はまだありません。</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

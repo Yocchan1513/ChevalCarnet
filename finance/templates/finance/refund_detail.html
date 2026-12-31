@@ -1,0 +1,69 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}返金 | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<div class="page-head">
+  <h1>返金 {{ refund.horse.name|default:refund.name }}</h1>
+  <span>{% if refund.needs_review %}<strong class="stale">{{ refund.state_label }}</strong>{% else %}<strong>{{ refund.state_label }}</strong>{% endif %}</span>
+</div>
+<p>{{ refund.club.name }}{% if refund.file %} ・ <a href="{% url 'refund_file' refund.pk %}" target="_blank" rel="noopener" hx-boost="false">通知の原本を開く</a>{% endif %}</p>
+
+{% if refund.line %}
+<article>
+  <header>請求書に入れた返金</header>
+  <p>{{ refund.line.invoice.billing_month|month }}分の請求書に、{{ refund.line.amount|yen }} で入っています。</p>
+  <p class="muted">直す時は、請求書の明細で直してください。明細の行を消すと、この返金は「予定」に戻ります。</p>
+  <p><a href="{% url 'invoice_detail' refund.line.invoice_id %}">請求書を開く</a></p>
+</article>
+{% elif refund.is_planned %}
+<article>
+  <header>請求書に足す</header>
+  {% if entered %}
+  <p>{{ entered.invoice.billing_month|month }}分の請求書に、同じ馬・同じ額の返金の行がもうあります。足さずに、その行と結び付けます。</p>
+  <form method="post" action="{% url 'refund_add' refund.pk %}" hx-boost="false">{% csrf_token %}<button type="submit">入っている行に結び付ける</button></form>
+  {% elif not invoice %}
+  <p>{{ refund.billing_month|month }}分の請求書がまだありません。下書きができたら、ホームの「確認が必要なもの」に出ます。</p>
+  {% elif invoice.is_confirmed %}
+  <p>{{ refund.billing_month|month }}分の請求書は確定済みです。<a href="{% url 'invoice_detail' invoice.pk %}">請求書</a>で「下書きに戻す」を押してから足してください。</p>
+  {% else %}
+  <p>{{ refund.billing_month|month }}分の下書きに、「{{ refund.horse.name }}・返金」の行をマイナスの {{ refund.amount|yen }} で足します。</p>
+  <form method="post" action="{% url 'refund_add' refund.pk %}" hx-boost="false">{% csrf_token %}<button type="submit">返金の行を足す</button></form>
+  {% endif %}
+</article>
+{% endif %}
+
+{% if suggest_end %}
+<div class="notice">
+  <p>{{ refund.horse.name }}のステータスは「{{ refund.horse.status }}」です。出資が終わったなら、「{{ ended }}」にしますか?(現役の一覧から外れます。記録は残ります)</p>
+  <form method="post" action="{% url 'refund_end' refund.pk %}" hx-boost="false">{% csrf_token %}<button type="submit" class="secondary">「{{ ended }}」にする</button></form>
+</div>
+{% endif %}
+
+{% if not refund.line %}
+<article>
+  <header>内容</header>
+  <form method="post" class="page-form" hx-boost="false">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+    <button type="submit">{% if refund.is_planned %}直して保存{% else %}この内容で予定に入れる{% endif %}</button>
+  </form>
+</article>
+{% endif %}
+
+{% if refund.checks %}
+<details {% if refund.needs_review %}open{% endif %}>
+  <summary>読み取りの結果</summary>
+  <ul class="plain">{% for k in refund.checks %}<li>{% if k.ok %}{% icon "check" %}{% else %}{% icon "triangle-alert" "warn" %}{% endif %} {{ k.name }} <small class="muted">{{ k.detail }}</small></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% if refund.raw_text %}<details><summary>読み取った文字列</summary><pre class="raw">{{ refund.raw_text }}</pre></details>{% endif %}
+
+{% if not refund.line %}
+<div class="row-actions">
+  {% if not refund.resolved_at %}<form method="post" action="{% url 'refund_resolve' refund.pk %}" hx-boost="false">{% csrf_token %}<button type="submit" class="secondary outline">請求書に足さず、対応済みにする</button></form>{% endif %}
+  <form method="post" action="{% url 'refund_delete' refund.pk %}" hx-boost="false" data-confirm="この返金の記録と、通知の原本を削除します。よいですか?">{% csrf_token %}<button type="submit" class="secondary outline">削除</button></form>
+</div>
+{% endif %}
+{% endblock %}

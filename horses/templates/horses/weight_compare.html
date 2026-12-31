@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}馬体重の比べ | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>馬体重の比べ</h1>
+<form method="get" class="filters compact compare-filters">
+  <label>現役かどうか
+    <select name="group">{% for value, label in groups.items %}<option value="{{ value }}"{% if value == group %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </label>
+  <label>クラブ
+    <select name="club"><option value="">すべて</option>{% for c in clubs %}<option value="{{ c.pk }}"{% if c.pk|stringformat:"s" == club %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  </label>
+  <button type="submit" class="secondary">絞り込む</button>
+</form>
+{% if series %}
+<div class="chart-controls"><label><input type="checkbox" id="compare-smooth">ならした線で表示</label></div>
+<div class="chart-box compare-chart"><canvas id="compare-chart" role="img" aria-label="馬ごとの馬体重を月齢で重ねたグラフ" data-lib="{% static 'core/vendor/chart.umd.min.js' %}"></canvas></div>
+{{ series|json_script:"compare-data" }}
+<p class="muted chart-note">凡例を押すと、その馬の表示を切り替えられます。{% if excluded %}確認していない {% icon "triangle-alert" "warn" %} の値 {{ excluded }}件は入れていません。{% endif %}{% if assumed %}生年月日が未登録の馬は、4月1日生まれとして月齢を数えています。{% endif %}</p>
+{% else %}<div class="empty-state">{% include "core/_empty_art.html" %}<p>表示できる記録がありません。</p></div>{% endif %}
+{% if rows %}
+<p class="muted chart-note">月齢と馬体重は最新の記録です。</p>
+<div class="table-wrap"><table class="compare-table">
+  <thead><tr><th>馬</th><th class="num">記録</th><th class="num">月齢</th><th class="num">馬体重</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td><a href="{% url 'horse_detail' r.horse.pk %}?tab=trend">{{ r.horse.name }}</a></td>
+    <td class="num">{{ r.count }}回</td>
+    <td class="num">{% if not r.has_age %}<span class="muted">生年なし</span>{% elif r.months is None %}-{% else %}{{ r.months|floatformat:0 }}か月{% endif %}</td>
+    <td class="num">{% if r.latest %}{{ r.latest.kg }}kg{% else %}-{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

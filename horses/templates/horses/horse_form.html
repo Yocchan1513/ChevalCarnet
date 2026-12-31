@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" hx-boost="false" class="page-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for group_title, fields in form.grouped %}
+  <article>
+    <header>{{ group_title }}</header>
+    {% for field in fields %}{% include "core/_field.html" %}{% endfor %}
+  </article>
+  {% endfor %}
+  <datalist id="coat-list"><option value="鹿毛"><option value="黒鹿毛"><option value="青鹿毛"><option value="青毛"><option value="栗毛"><option value="栃栗毛"><option value="芦毛"><option value="白毛"></datalist>
+  <button type="submit">保存</button>
+  <a href="/" data-back role="button" class="secondary outline">戻る</a>
+</form>
+{% endblock %}

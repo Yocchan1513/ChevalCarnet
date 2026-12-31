@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="page-form" data-club-form>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form.main_fields %}{% include "core/_field.html" %}{% endfor %}
+  <p class="muted" data-debit-example role="status"></p>
+  {% for g in form.fold_groups %}
+  <details class="form-fold"{% if g.open %} open{% endif %}>
+    <summary>{{ g.label }}</summary>
+    {% for field in g.fields %}{% include "core/_field.html" %}{% endfor %}
+  </details>
+  {% endfor %}
+  <button type="submit">保存</button>
+</form>
+{% endblock %}

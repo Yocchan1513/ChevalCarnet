@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}賞金・分配金 | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<div class="page-head"><h1>賞金・分配金</h1><a href="{% url 'prize_create' %}" role="button">{% icon "plus" %}登録</a></div>
+<form method="get" class="filters" hx-boost="false">
+  <label>{{ form.horse.label }}{{ form.horse }}</label>
+  <label>{{ form.year.label }}{{ form.year }}</label>
+  <button type="submit">{% icon "funnel" %}絞り込む</button>
+</form>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>日付</th><th>馬</th><th>種別</th><th>レース</th><th class="num">金額</th><th class="num">源泉徴収税額</th><th></th></tr></thead>
+  <tbody>
+  {% for p in prizes %}
+  <tr><td>{{ p.date|date:"Y/m/d" }}</td><td>{{ p.horse.name }}</td><td>{{ p.kind }}</td><td>{{ p.race_name }}</td>
+      <td class="num">{{ p.amount|yen }}</td><td class="num">{{ p.withholding|yen }}</td><td><a href="{% url 'prize_update' p.pk %}">編集</a></td></tr>
+  {% empty %}<tr><td colspan="7">登録がありません。</td></tr>{% endfor %}
+  </tbody>
+  {% if total %}<tfoot><tr><th colspan="4">合計</th><th class="num">{{ total|yen }}</th><th></th><th></th></tr></tfoot>{% endif %}
+</table>
+</div>
+<p><a href="{% url 'export_csv' 'prizes' %}?year={{ request.GET.year }}" hx-boost="false">CSVで出力</a></p>
+{% endblock %}

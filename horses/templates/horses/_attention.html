@@ -1,0 +1,26 @@
+<div class="att-list">
+{% for a in attention %}
+<div class="event-line">
+  <strong>{{ a.kind }}</strong>
+  <div><a href="{{ a.url }}"{% if a.external %} target="_blank" rel="noopener" hx-boost="false"{% endif %}>{{ a.title }}</a> <span class="muted">{{ a.detail }}</span></div>
+  <div class="att-actions">
+  {% if a.confirm %}<form method="post" action="{{ a.confirm }}" class="inline-form" hx-boost="false">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ attention_next|default:request.get_full_path }}">
+    <button type="submit" class="secondary outline">確認した</button></form>{% endif %}
+  {% if a.retry %}<form method="post" action="{{ a.retry }}" class="inline-form" hx-boost="false" data-busy="読み直し中…">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ attention_next|default:request.get_full_path }}">
+    <button type="submit" class="secondary outline">やり直す</button></form>{% endif %}
+  {% if a.resolve %}<form method="post" action="{{ a.resolve }}" class="inline-form" hx-boost="false">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ attention_next|default:request.get_full_path }}">
+    <button type="submit" class="secondary outline">解決済みにする</button></form>{% endif %}
+  {% for act in a.actions %}<form method="post" action="{{ act.url }}" class="inline-form" hx-boost="false">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ attention_next|default:request.get_full_path }}">
+    {% for name, value in act.fields.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+    <button type="submit" class="secondary outline">{{ act.label }}</button></form>{% endfor %}
+  {% if a.done %}<form method="post" action="{{ a.done }}" class="inline-form" hx-boost="false">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ attention_next|default:request.get_full_path }}">
+    <button type="submit" class="secondary outline">対応済みにする</button></form>{% endif %}
+  </div>
+</div>
+{% endfor %}
+</div>

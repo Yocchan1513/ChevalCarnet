@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% if candidate %}
+<p class="notice">近況({{ candidate.report.date|date:"Y/m/d" }}の{{ candidate.report.kind }})から拾った予定です。原文と見比べてから保存してください。
+  {% if candidate.lottery %}<strong>抽選・除外の可能性が書かれています。</strong>{% endif %}<br><small class="muted">{{ candidate.sentence }}</small></p>
+{% elif from_plan %}
+<p class="notice">{{ from_plan.date|date:"Y/m/d" }}の予定({{ from_plan.venue }} {{ from_plan.race_name }})の結果を入れます。保存すると、予定は「出走」になります。</p>
+{% endif %}
+<form method="post" hx-boost="false" class="page-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for group_title, fields in form.grouped %}
+  <article>
+    <header>{{ group_title }}</header>
+    {% for field in fields %}{% include "core/_field.html" %}{% endfor %}
+  </article>
+  {% endfor %}
+  <button type="submit">保存</button>
+  <a href="/" data-back role="button" class="secondary outline">戻る</a>
+</form>
+{% endblock %}

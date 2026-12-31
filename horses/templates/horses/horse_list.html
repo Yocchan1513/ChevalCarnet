@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}
+{% block title %}馬 | ChevalCarnet{% endblock %}
+{% block content %}
+<div class="page-head"><h1>馬</h1><a href="{% url 'horse_create' %}" role="button">{% icon "plus" %}馬を登録</a></div>
+{% include "horses/_tabs.html" %}
+{% if view == "table" %}{% include "horses/_horse_table.html" with actions=True %}{% else %}{% include "horses/_horse_cards.html" %}{% endif %}
+{% endblock %}

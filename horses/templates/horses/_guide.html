@@ -1,0 +1,39 @@
+{# 使い始めの手順(horses/guide.py)。ボタンを出すのは、次にする手順だけ #}
+<section class="card guide">
+  <div class="page-head"><h2>はじめに</h2><span class="muted">{{ guide.done }} / {{ guide.steps|length }}</span></div>
+  <ol>
+    {% for s in guide.steps %}
+    <li class="{% if s.done %}done{% elif s.current %}current{% endif %}"{% if s.current and not s.optional %} aria-current="step"{% endif %}>
+      <span class="mark">{% if s.done %}{% icon "check" %}<span class="visually-hidden">済み</span>{% else %}{{ forloop.counter }}{% endif %}</span>
+      <div>
+        <strong>{{ s.label }}</strong>{% if s.optional and not s.done %} <small class="muted">しなくてもよい</small>{% endif %}
+        {% if s.current %}
+        {% if s.key == "club" %}
+        <p>出資しているクラブを入れます。要るのはクラブ名だけで、ほかはあとから直せます。</p>
+        <div class="row-actions"><a href="{% url 'club_create' %}" role="button">クラブを登録</a></div>
+        {% elif s.key == "horse" %}
+        <p>1頭ずつ入れるか、Excel などの表からまとめて入れます。</p>
+        <div class="row-actions"><a href="{% url 'horse_create' %}" role="button">1頭ずつ登録</a><a href="{% url 'import_start' %}" role="button" class="secondary outline">CSV から登録</a></div>
+        {% elif s.key == "report" %}
+        <p>クラブの会員ページの近況を貼り付けます。馬体重や調教時計は、本文から拾います。</p>
+        <div class="row-actions"><a href="{% url 'report_create' %}" role="button">近況を登録</a></div>
+        {% elif s.key == "notify" %}
+        <p>近況の確認日や、出走・引落の前に知らせます。Discord か、スマホ・PC への通知を選べます。</p>
+        <div class="row-actions"><a href="{% url 'settings' %}" role="button" class="secondary outline">通知を設定</a></div>
+        {% elif s.key == "backup" %}
+        {% if guide.scheduler_alive %}<p>毎日 03:00 に自動で取ります。1回取れると、ここに印が付きます。</p>
+        {% else %}<p>{% icon "triangle-alert" "warn" %} 定期処理が動いていないため、バックアップも通知も動きません。サーバーで、定期処理のコンテナ(scheduler)が動いているかを確かめてください。</p>{% endif %}
+        {% endif %}
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  <div class="guide-foot">
+    {% if guide.demo_available %}
+    <form method="post" action="{% url 'demo_start' %}">{% csrf_token %}<button type="submit" class="secondary outline">先にお試しデータで見てみる</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'guide_close' %}">{% csrf_token %}<button type="submit" class="secondary outline">この案内を閉じる</button></form>
+  </div>
+  {% if guide.demo_available %}<p class="muted">架空のクラブ2つと馬4頭が入ります。見終わったら、1回で消せます。</p>{% endif %}
+</section>

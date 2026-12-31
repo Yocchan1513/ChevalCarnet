@@ -1,0 +1,22 @@
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}ユーザーを作る | ChevalCarnet{% endblock %}
+{% block content %}
+<article class="login">
+  <img class="login-art" src="{% static 'core/brand/app-logo.svg' %}" alt="ChevalCarnet" width="160" height="187">
+  <h1>ユーザーを作る</h1>
+  {% if not ready %}
+  <p role="alert">確認コードがまだありません。サーバーでアプリを起動し直すと、ログに確認コードが出ます。</p>
+  {% endif %}
+  {% if wrong_code %}<p role="alert">確認コードが違います。</p>{% endif %}
+  <p>このアプリを使う、あなたのユーザーを作ります。サーバーを動かしている本人かを、ログに出た確認コードで確かめます。</p>
+  <p class="muted">ログの見方: <code>docker compose logs web</code></p>
+  {# hx-boost だと、止まっている時の画面(429)が表示されないので外す #}
+  <form method="post" hx-boost="false">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form.visible_fields %}{% include "core/_field.html" %}{% endfor %}
+    <button type="submit">作ってログイン</button>
+  </form>
+</article>
+{% endblock %}

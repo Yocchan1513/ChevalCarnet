@@ -1,0 +1,62 @@
+{% extends "core/base.html" %}
+{% load money %}
+{% block title %}Paperless の取り込み | ChevalCarnet{% endblock %}
+{% block content %}
+{% include "finance/_money_nav.html" %}
+<div class="page-head"><h1>Paperless の取り込み</h1></div>
+
+{# 予約済み・実行中の間は、10秒ごとにこの欄を読み直す(終わると読み直しも止まる) #}
+<div id="paperless-live"{% if status.busy %} hx-get="{% url 'paperless_list' %}" hx-trigger="every 10s" hx-select="#paperless-live" hx-swap="outerHTML"{% endif %}>
+<article>
+  <header>今すぐ取り込む</header>
+  {% if not status.configured %}
+  <p class="muted">Paperless の設定(PAPERLESS_URL・PAPERLESS_TOKEN)がありません。</p>
+  {% else %}
+  <form method="post" action="{% url 'paperless_run' %}" hx-boost="false" class="row-actions">{% csrf_token %}
+    <button type="submit" {% if status.busy %}disabled{% endif %}>今すぐ取り込む</button>
+    {% if status.label %}<span>状態: <strong{% if status.state == 'failed' %} class="stale"{% endif %}>{{ status.label }}</strong>
+      {% if status.state == 'reserved' %}<small class="muted">({{ status.requested_at|date:"Y/m/d H:i" }} に予約。1分以内に始まります)</small>
+      {% elif status.state == 'running' %}<small class="muted">({{ status.started_at|date:"Y/m/d H:i" }} から。書類1件に数十秒かかります)</small>{% endif %}</span>{% endif %}
+  </form>
+  {% if status.busy and not status.scheduler_alive %}
+  <p class="notice error">{% icon "triangle-alert" "warn" %} 定期処理(scheduler)が10分以上動いていません。予約は、scheduler が動き出すまで始まりません。</p>
+  {% endif %}
+  <p class="muted">押すと予約だけを記録し、定期処理が別に取り込みます(この画面で待つ必要はありません)。手で動かした時は、件数の上限なしで残りを全部取り込みます。
+    定期の取り込みは {{ hours }}時の10分(1回{{ per_run }}件まで)。</p>
+  {% endif %}
+  {% with last=status.last %}{% if last %}
+  <h3>最後に動いた取り込み</h3>
+  <p>{{ last.at|date:"Y/m/d H:i" }}{% if last.finished_at %} 〜 {{ last.finished_at|date:"H:i" }}{% endif %}
+    <small class="muted">({% if last.trigger == 'manual' %}手で動かした{% else %}定期{% endif %})</small></p>
+  <p class="paperless-counts">
+    <span>下書きを作った: {{ last.counts.imported }}件</span>
+    <span>原本を付けた: {{ last.counts.attached }}件</span>
+    <span>飛ばした(既にある): {{ last.counts.skipped }}件</span>
+    <span>読めなかった: {{ last.counts.failed }}件</span>
+    {% if last.counts.no_club %}<span class="muted">対象外(発信元のクラブが無い): {{ last.counts.no_club }}件</span>{% endif %}
+  </p>
+  {% if last.error %}<p class="notice error">{% icon "triangle-alert" "warn" %} {{ last.error }}</p>{% endif %}
+  {% else %}
+  <p class="muted">まだ動いていません。</p>
+  {% endif %}{% endwith %}
+</article>
+
+<h2>取り込んだ書類</h2>
+<div class="table-wrap">
+<table class="paperless-docs">
+  <thead><tr><th>日時</th><th>書類</th><th>クラブ</th><th>対象月</th><th>結果</th><th>メモ</th></tr></thead>
+  <tbody>
+  {% for d in docs %}
+  <tr><td>{{ d.checked_at|date:"Y/m/d H:i" }}</td>
+    <td>{% if d.url %}<a href="{{ d.url }}" target="_blank" rel="noopener" hx-boost="false">{{ d.title|default:d.doc_id }}</a>{% else %}{{ d.title|default:d.doc_id }}{% endif %}</td>
+    <td>{% if d.club %}<span title="{{ d.club.name }}">{{ d.club.short_name|default:d.club.name }}</span>{% endif %}</td>
+    <td>{% if d.invoice %}<a href="{% url 'invoice_detail' d.invoice.pk %}">{{ d.billing_month|month }}</a>{% else %}{{ d.billing_month|month }}{% endif %}</td>
+    <td>{% if d.result == 'failed' %}<span class="stale">{{ d.get_result_display }}</span>{% else %}{{ d.get_result_display }}{% endif %}</td>
+    <td><small class="muted">{{ d.reason }}</small></td></tr>
+  {% empty %}<tr><td colspan="6">まだありません。</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted">新しい順に{{ list_size }}件まで。読めなかった書類の「やり直す」「解決済みにする」は、ホームの「確認が必要なもの」から。</p>
+</div>
+{% endblock %}

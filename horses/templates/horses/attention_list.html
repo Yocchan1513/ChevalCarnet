@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}
+{% block title %}確認が必要なもの | ChevalCarnet{% endblock %}
+{% block content %}
+<h1>確認が必要なもの {{ attention_count }}件</h1>
+{% include "horses/_attention.html" %}
+{% if not attention %}<p class="muted">確認が必要なものはありません。<a href="{% url 'home' %}">ホームへ</a></p>{% endif %}
+{% endblock %}

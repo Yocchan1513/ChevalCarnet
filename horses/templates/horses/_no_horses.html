@@ -1,0 +1,1 @@
+<div class="empty-state">{% include "core/_empty_art.html" %}<p>{% if tab == "active" and counts.all %}現役の馬はいません。「すべて」から見られます。{% else %}まだ馬が登録されていません。<a href="{% url 'club_create' %}">クラブ</a>を登録してから、<a href="{% url 'horse_create' %}">馬</a>を登録してください。Excel などの表があれば、<a href="{% url 'import_start' %}">CSV から登録</a>でまとめて入れられます。{% endif %}</p></div>
