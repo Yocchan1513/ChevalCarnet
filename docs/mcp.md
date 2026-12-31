@@ -62,7 +62,51 @@ Claude Desktop では、「設定 → 開発者 → 構成を編集」で開く�
 }
 ```
 
-PC ごとに置く代わりに、LAN の中の1台で `uv run horse-mcp --http` を動かし続け、URL でつなぐこともできます(`mcp/README.md`)。
+## 5. サーバーで動かす(HTTP)
+
+PC ごとに `mcp/` を置く代わりに、LAN の中の1台で動かし続け、Claude から URL でつなぐこともできます。4 までの方法で足りるなら、読まなくてかまいません。
+
+動かす機械に uv を入れて `mcp/` を置き、3 と同じように `mcp/.env` を作ります。`HORSE_API_URL` と `HORSE_API_TOKEN` のほかに、次の2つを入れます。
+
+| 名前 | 入れるもの |
+|---|---|
+| `HORSE_MCP_TOKEN` | Claude からつなぐ時の合言葉。`openssl rand -hex 32` で作る(API のトークンとは別のもの) |
+| `HORSE_MCP_ALLOWED_HOSTS` | つなぐ時の URL に書くIPか名前(例: `192.0.2.20`)。ここに無い名前では断られる |
+
+```sh
+chmod 600 .env
+uv run horse-mcp --check      # API につながるか
+uv run horse-mcp --http       # 待ち受ける。止めるまで動き続ける
+```
+
+機械を起動した時に自動で動かすには、systemd などに登録します。ほかの PC から `curl http://192.0.2.20:8766/healthz` を打ち、`ok` と出れば届いています。
+
+**この 8766 番も、家の LAN の外には出さないでください。**
+
+Claude Code では次のように登録します(`read` のあとにトークンを貼り付けて Enter を押します。画面には何も出ません)。
+
+```sh
+read -rs HORSE_MCP_TOKEN
+claude mcp add --transport http --scope user horse http://192.0.2.20:8766/mcp --header "Authorization: Bearer $HORSE_MCP_TOKEN"
+unset HORSE_MCP_TOKEN
+```
+
+Claude Desktop では `mcp-remote` で橋渡しします。PC に Node.js を入れ、4 と同じファイルに次の内容を足します。
+
+```json
+{
+  "mcpServers": {
+    "horse": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote@0.16.7", "http://192.0.2.20:8766/mcp", "--allow-http", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer <HORSE_MCP_TOKEN の値>" }
+    }
+  }
+}
+```
+
+`Authorization:` と `${AUTH_HEADER}` の間には空白を入れません(Windows で引数が分かれてしまうため)。
+4 の方法で `horse` を登録してあるなら、先に消してください。Claude Code では `claude mcp remove horse --scope user`、Claude Desktop では前の `horse` の部分を置き換えます。
 
 ## 道具の一覧
 
@@ -85,3 +129,5 @@ PC ごとに置く代わりに、LAN の中の1台で `uv run horse-mcp --http` 
 | トークンが無いか、正しくない | `mcp/.env` のトークンを、発行し直したものに替えます |
 | 接続を断りました | 接続元が `API_ALLOWED_NETWORKS` の外か、プロキシを通っています |
 | HTTP 400 | `HORSE_API_URL` のIPが `API_BIND` と違います |
+| 401(5 の方法の時) | 登録したトークンが `HORSE_MCP_TOKEN` と違います |
+| 421(5 の方法の時) | URL のIPか名前が `HORSE_MCP_ALLOWED_HOSTS` にありません |
