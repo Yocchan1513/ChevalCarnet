@@ -1,6 +1,6 @@
 # 使っているもののライセンス
 
-ChevalCarnet 本体は MIT(`LICENSE`)。ほかの人が作った次のものを使っています。
+ChevalCarnet 本体のライセンスは MIT です(`LICENSE`)。本体のほかに、ほかの人が作った次のものを使っています。
 
 ## このリポジトリに入っているもの
 
@@ -12,7 +12,7 @@ ChevalCarnet 本体は MIT(`LICENSE`)。ほかの人が作った次のものを�
 | [@kurkle/color](https://github.com/kurkle/color) 0.3.2(Chart.js の中) | 同上 | MIT | Copyright (c) 2018-2024 Jukka Kurkela |
 | [Lucide](https://lucide.dev/) 1.63.0(アイコンの一部) | `core/static/core/lucide/` | ISC(一部 MIT) | 同じフォルダの `LICENSE` |
 
-上の表で MIT のものは、それぞれの著作権表示と、次の条文のもとで使えます。
+上の表で MIT のものはそれぞれの著作権表示と次の条文のもとで使えます。
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >
@@ -22,7 +22,7 @@ ChevalCarnet 本体は MIT(`LICENSE`)。ほかの人が作った次のものを�
 
 ## イメージを作る時に取りに行くもの
 
-このリポジトリには入っていません。`docker compose build` の時に、それぞれの配布元から入ります。
+次のものはこのリポジトリには入っていません。`docker compose build` などの時に、それぞれの配布元から取りに行きます。
 **出来上がったイメージを人に配る時は、それぞれのライセンスの条件も守ってください。**
 
 - Python のライブラリ(`requirements.txt`): Django・WeasyPrint(BSD)、gunicorn・WhiteNoise・pdfplumber・django-axes(MIT)、boto3(Apache-2.0)、

@@ -35,7 +35,7 @@
 <body hx-boost="true">
   {% if user.is_authenticated %}
   <nav class="tabs" aria-label="メインメニュー">
-    <div class="side-brand"><img src="{% static 'core/brand/app-image.svg' %}" alt="" width="96" height="112"><span>ChevalCarnet</span></div>
+    <div class="side-brand"><img src="{% static 'core/brand/app-image.svg' %}" alt="" width="99" height="112"><span>ChevalCarnet</span></div>
     <a href="{% url 'home' %}" {% if nav_section == 'home' %}aria-current="page"{% endif %}>{% icon "house" %}<span>ホーム</span></a>
     <a href="{% url 'report_list' %}" {% if nav_section == 'reports' %}aria-current="page"{% endif %}>{% icon "newspaper" %}<span>近況</span></a>
     <a href="{% url 'summary' %}" {% if nav_section == 'money' %}aria-current="page"{% endif %}>{% icon "wallet" %}<span>収支</span></a>
